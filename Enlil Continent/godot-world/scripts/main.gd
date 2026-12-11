@@ -118,6 +118,32 @@ const CHAR_L1 := [
 	preload("res://assets/chars/npc_male_lod1.glb"),
 	preload("res://assets/chars/npc_female_lod1.glb"),
 ]
+## 职业专属模型（图生 3D + 立绘烘贴，12k 三角，与 CHAR_L1 同面数）。
+## 这些模型没有骨骼与动画（shape 通道只给水密网格），所以只能做静态立牌 ——
+## 而 NPC 本来就只播 idle（仿真里位置是年级变化的），静态可接受。
+## 职业 → 模型的口径与 Python 侧 demo/virtual_world.py 的 VOCATION_SKIN 对齐。
+const CHAR_ROLE := {
+	"warrior": preload("res://assets/chars/npc_smith.glb"),
+	"merchant": preload("res://assets/chars/npc_merchant.glb"),
+	"mage": preload("res://assets/chars/npc_farmer.glb"),
+	"noble": preload("res://assets/chars/npc_boy.glb"),
+}
+## 仿真侧职阶 → 外观分组。分组名沿用 Python 侧 VOCATION_SKIN 的 skin key，
+## 这样两侧口径一致，改职阶表时两边一起改。
+## 未收录的职阶走通用 CHAR_L1（哈希分配性别），不硬套职业模型。
+const VOCATION_GROUP := {
+	"剑士": "warrior", "弓手": "warrior", "猎户": "warrior", "守林人": "warrior", "探界者": "warrior",
+	"骑士": "warrior", "教堂杂役": "warrior", "教区祭司": "warrior",
+	"战士": "warrior", "铁匠": "warrior", "农民": "warrior", "矿工": "warrior",
+	"樵夫": "warrior", "渔夫": "warrior",
+	"商人": "merchant", "行商": "merchant", "大商人": "merchant", "酒保": "merchant",
+	"信使": "merchant", "御风船员": "merchant",
+	"见习法师": "mage", "法师": "mage", "宫廷法师": "mage", "冰晶技师": "mage",
+	"符文匠": "mage", "魔工师": "mage", "魔药师": "mage", "医者": "mage", "学徒": "mage",
+	"教授": "mage", "宫廷学士": "mage", "书记官": "mage", "贤者": "mage", "圣者": "mage",
+	"魔法帝": "mage", "解构者": "mage",
+	"吟游诗人": "noble",
+}
 ## 调色只做很轻的偏移：整张 albedo 一起乘，皮肤也会跟着变，所以幅度必须小。
 ## 真正的换装/换发要等 B 路线的模块化体型，这里不假装能做到。
 const TINTS := [
@@ -1158,10 +1184,19 @@ func _salt(i: int) -> int:
 	return absi(h)
 
 
-func _make_agent(id: int):
+func _make_agent(id: int, vocation: String = ""):
 	var h = CHAR.new()
 	var s := _salt(id)
-	h.scene = CHAR_L1[s % CHAR_L1.size()]
+	# 优先用职业专属模型（图生 3D 烘贴版）；没有匹配职业才退回通用男女 LOD。
+	# 专属模型没有骨骼，所以 play("idle") 不会生效（character.gd 里 anim_names 为空
+	# 时 play() 直接 return），表现是静态立牌 —— NPC 本来也只播 idle，可接受。
+	var group: String = VOCATION_GROUP.get(vocation, "")
+	if group != "" and CHAR_ROLE.has(group):
+		h.scene = CHAR_ROLE[group]
+		h.want_state = ""          # 无动画可用，显式不请求
+	else:
+		h.scene = CHAR_L1[s % CHAR_L1.size()]
+		h.want_state = "idle"
 	h.tint = TINTS[int(s / CHAR_L1.size()) % TINTS.size()]
 	h.outline = _toon_outline
 	h.toon_mode = _toon_mode
@@ -1179,6 +1214,7 @@ func _make_agent(id: int):
 		mi.mesh = acc
 		h.add_child(mi)
 	h.set_meta("role", role)
+	h.set_meta("vocation", vocation)
 	return h
 
 
@@ -1198,7 +1234,9 @@ func _on_snapshot(snap: Dictionary) -> void:
 		if node == null:
 			if _npc_cap > 0 and _agents.size() >= _npc_cap:
 				continue
-			node = _make_agent(id)
+			# v 是仿真推来的职阶（bridge_server.py 的 snapshot 带 "v" 字段）。
+			# 有职业就用职业专属模型，没有才退回通用男女 LOD。
+			node = _make_agent(id, String(a.get("v", "")))
 			_agents[id] = node
 			_agent_root.add_child(node)
 			_npc_tris += _tris_of(node)
