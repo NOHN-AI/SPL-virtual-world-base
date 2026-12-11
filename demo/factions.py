@@ -765,8 +765,8 @@ class StoryWorld(GoalDrivenWorld):
     - tick 末尾步进剧情层。
     同 seed 下与不挂载剧情层的 NohnWorld state_hash 逐字节一致（纪律 1）。"""
 
-    def __init__(self, config=None, goal_config=None):
-        super().__init__(config, goal_config)
+    def __init__(self, config=None, goal_config=None, persona_presets=None):
+        super().__init__(config, goal_config, persona_presets=persona_presets)
         self.story_engine: Optional[StoryEngine] = None
         self.last_story_transitions: List[dict] = []
         for a in self.agents:

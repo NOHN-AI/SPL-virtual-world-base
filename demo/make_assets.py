@@ -4,7 +4,6 @@
 1) 地面纹理：裁掉水印角与透视/渐晕边缘，LANCZOS 重采样到 448×448。
 2) 建筑/道具/角色立绘：白底 floodfill 抠透明（阈值只吃纯白背景，保留画好的落地软阴影），
    按 alpha bbox 裁紧，缩到目标宽度。
-3) 玩家立绘：深色渐变底（不抠透明），先抹掉右下角「即梦AI」白色水印再缩放。
 
 运行：python demo/make_assets.py
 """
@@ -12,9 +11,16 @@ import os
 from PIL import Image, ImageDraw, ImageChops, ImageFilter
 
 HERE=os.path.dirname(os.path.abspath(__file__))
-SRC=os.path.join(HERE,"assets_src")
-DST=os.path.join(HERE,"assets")
-ART_DIR=os.path.join(HERE,"..","character-art","output")
+# 资产已统一收进仓库根的「恩利尔大陆/」（2026-12-05 用户口径）：源素材 assets-src、
+# 渲染用 assets-py、立绘源 art。
+# 2026-12-08：该目录由用户改名为 "Enlil Continent/"。上一行保留原文，因为它是**当时的
+# 决策记录**；实际路径以本行以下的代码为准。改名后 .gitignore 的两条排除规则一度失效
+# （models-3d 394 MB + assets-src 216 MB 变成 git 可见），已同步更新。
+# 注意：仓库里其它「恩利尔大陆」字样是**作品内的专有名词**（纪元描述、窗口标题、
+# 立绘提示词、编年史条目），不是路径，不随目录改名。
+_ENLIL=os.path.join(HERE,"..","Enlil Continent")
+SRC=os.path.join(_ENLIL,"assets-src")
+DST=os.path.join(_ENLIL,"assets-py")
 
 # (x0,y0,x1,y1) 保留区比例：避开右下水印与上缘透视渐晕；土路只取下半平坦区
 TEX_CROPS={
@@ -36,22 +42,10 @@ TEX_CROPS={
 }
 BLD_WIDTH={"bld_house":96,"bld_market":90,"bld_workshop":96,"bld_garden":96,"bld_library":96}
 PROP_WIDTH={"prop_pine":54,"prop_oak":60,"prop_bush":39,"prop_rock":42}
-CHAR_KEYS=("iris","geat","marduk","elfia","filia","abraham","mingil","edric","ayas","shanla")
+CHAR_KEYS=("iris","geat","marduk","elfia","filia","abraham","mingil","edric","ayas")
 NPC_KEYS=("sword","knight","mage","warrior","merchant","noble")
 CHAR_HEIGHT=96
 TEX_SIZE=512
-
-# 玩家立绘：深色渐变底的即梦原图（非透明、不抠图），仅需抹掉右下角白色水印
-PLAYER_PORTRAITS={
-    "male":"dreamina-df43c371-4ade-4f41-93c6-283e1e81e65d.png",
-    "female":"dreamina-32dda9ed-1bc3-46bc-bd87-024d0096c82a.png",
-}
-PLAYER_HEIGHT=900
-# 「即梦AI」白色水印包围盒（两图一致，实测自 numpy）：白笔画像素 x[965,1207) y[1769,1831)
-# 外扩 1px 覆盖抗锯齿晕边（实测 x[964,1208) y[1768,1832) 仍有 >90 的过渡像素）
-WM_BOX=(964,1768,1208,1832)
-WM_PAD=8            # 高斯模糊取样时向外多留的上下文宽度
-WM_BLUR=4           # 接缝柔化半径
 
 
 def _pnoise(w,h,cells,seed):
@@ -475,80 +469,6 @@ def glow_cutout(name):
     print("sky %-10s %s"%(name,im.size))
 
 
-def _near_white_count(im):
-    """统计「近白且低色度」像素数——即水印笔画（皮革/布料高光有色相，不计入）。"""
-    r,g,b=im.split()
-    mx=ImageChops.lighter(ImageChops.lighter(r,g),b)
-    mn=ImageChops.darker(ImageChops.darker(r,g),b)
-    sat=ImageChops.subtract(mx,mn)
-    bright=mn.point(lambda v:255 if v>170 else 0)
-    flat=sat.point(lambda v:255 if v<40 else 0)
-    mask=ImageChops.multiply(bright,flat)
-    return mask.histogram()[255]     # 掩码非 0 即 255，histogram[255] 即像素个数
-
-
-def _repair_watermark(im):
-    """抹掉右下角「即梦AI」白色水印。
-
-    深色渐变底上做水平镜像填充：取同高、底部对侧的纯背景（x' = W-1-x），
-    再用左右邻列做行内线性渐变对齐 + 局部高斯模糊，消除接缝。
-    镜像源若本身含白笔画，则退化为「左邻列像素向右线性衰减填充」。
-    """
-    W,H=im.size
-    x0,y0,x1,y1=WM_BOX
-    if x1>W or y1>H:                       # 图太小/版本不符：不动
-        return im
-    w=x1-x0; h=y1-y0
-    px=im.load()
-    src=im.crop((W-x1,y0,W-x0,y1)).transpose(Image.FLIP_LEFT_RIGHT)   # 镜像源 = 底部对侧
-    src_clean=_near_white_count(src)==0 and max(src.getextrema()[c][1] for c in range(3))<90
-    left=[px[x0-1,y] for y in range(y0,y1)]
-    right=[px[x1,y] for y in range(y0,y1)]
-    fill=src.load()
-    out=Image.new("RGB",(w,h))
-    opx=out.load()
-    for y in range(h):
-        L=left[y]; R=right[y]
-        if src_clean:
-            row0=fill[0,y]; rowN=fill[w-1,y]
-            base=[fill[i,y] for i in range(w)]
-        else:                             # 兜底：左邻列像素向右线性衰减填充
-            row0=L; rowN=L
-            base=[L]*w
-        a=[L[c]-row0[c] for c in range(3)]
-        b=[R[c]-rowN[c] for c in range(3)]
-        for i in range(w):
-            t=i/float(w-1)
-            opx[i,y]=tuple(max(0,min(255,int(round(base[i][c]+a[c]+(b[c]-a[c])*t)))) for c in range(3))
-    work=im.copy()
-    work.paste(out,(x0,y0))
-    # 只对 ROI 做轻微高斯模糊以消除接缝（取样时向外借上下文，避免边界变暗）
-    reg=work.crop((x0-WM_PAD,y0-WM_PAD,x1+WM_PAD,y1+WM_PAD)).filter(ImageFilter.GaussianBlur(WM_BLUR))
-    work.paste(reg.crop((WM_PAD,WM_PAD,WM_PAD+w,WM_PAD+h)),(x0,y0))
-    return work
-
-
-def make_player_portraits():
-    """玩家立绘：深色渐变底原图 -> 抹掉右下角白色水印 -> 缩放到 2:3 立绘。
-
-    与 cutout() 不同：这两张是深色底，不能走白底 floodfill（会把人物抠空），
-    因此保留不透明背景，只做水印修复 + 等比缩放。
-    """
-    os.makedirs(DST,exist_ok=True)
-    for key,src in PLAYER_PORTRAITS.items():
-        path=os.path.join(ART_DIR,src)
-        if not os.path.exists(path):
-            print("ply %-7s SKIP（缺 %s，等待生成）"%(key,src)); continue
-        im=Image.open(path).convert("RGB")
-        im=_repair_watermark(im)
-        W,H=im.size
-        th=PLAYER_HEIGHT
-        tw=max(1,round(W*th/H))
-        im=im.resize((tw,th),Image.LANCZOS)
-        im.save(os.path.join(DST,"player_%s.png"%key))
-        print("ply %-7s <- %s %s"%(key,src,im.size))
-
-
 if __name__=="__main__":
     make_textures()
     for name,tw in BLD_WIDTH.items():
@@ -565,5 +485,4 @@ if __name__=="__main__":
     for k in NPC_KEYS:
         cutout("npc_"+k,None,target_h=CHAR_HEIGHT)
     glow_cutout("sky_rift")
-    make_player_portraits()
     print("done ->",DST)

@@ -1,0 +1,1091 @@
+{
+ "_source": "demo/vocations.py + demo/virtual_world.py EraCalendar.ERAS",
+ "rarity_names": {
+  "0": "普通",
+  "1": "精良",
+  "2": "稀有",
+  "3": "史诗",
+  "4": "传说"
+ },
+ "rarity_stars": {
+  "0": "★",
+  "1": "★★",
+  "2": "★★★",
+  "3": "★★★★",
+  "4": "★★★★★"
+ },
+ "rarity_colors": {
+  "0": [
+   198,
+   204,
+   216
+  ],
+  "1": [
+   96,
+   200,
+   116
+  ],
+  "2": [
+   86,
+   154,
+   242
+  ],
+  "3": [
+   168,
+   104,
+   242
+  ],
+  "4": [
+   236,
+   164,
+   72
+  ]
+ },
+ "awaken_rate": 0.020000000000000004,
+ "affinity_element": {
+  "流水": "水",
+  "净化": "水",
+  "冰晶": "水",
+  "潮息": "水",
+  "威光": "光",
+  "辉疗": "光",
+  "迷彩": "光",
+  "木灵亲和": "木",
+  "生机": "木",
+  "缠藤": "木",
+  "腐朽再生": "木",
+  "疾雷": "雷",
+  "电磁护盾": "雷",
+  "磁感": "雷",
+  "电疗": "雷",
+  "匿影": "暗",
+  "静默": "暗",
+  "遮蔽": "暗",
+  "磐固": "地",
+  "土障": "地",
+  "矿感": "地",
+  "轻身": "风",
+  "湍流": "风",
+  "气压场": "风",
+  "灼炼": "火",
+  "爆燃": "火",
+  "引燃": "火"
+ },
+ "vocations": [
+  {
+   "name": "农民",
+   "tier": 0,
+   "w": 21,
+   "effects": {
+    "gather_bonus": 0.1
+   },
+   "text": "作物+10%"
+  },
+  {
+   "name": "铁匠",
+   "tier": 0,
+   "w": 19,
+   "effects": {
+    "build_bonus": 0.1
+   },
+   "text": "建造-10%"
+  },
+  {
+   "name": "矿工",
+   "tier": 0,
+   "w": 17,
+   "effects": {
+    "gather_bonus": 0.08,
+    "body_xp": 0.05
+   },
+   "text": "采集+8% 体炼+5%"
+  },
+  {
+   "name": "樵夫",
+   "tier": 0,
+   "w": 14,
+   "effects": {
+    "gather_bonus": 0.08,
+    "energy_cost": 0.05
+   },
+   "text": "采集+8% 省力"
+  },
+  {
+   "name": "渔夫",
+   "tier": 0,
+   "w": 14,
+   "effects": {
+    "regen_bonus": 0.1
+   },
+   "text": "进食回复+10%"
+  },
+  {
+   "name": "牧人",
+   "tier": 0,
+   "w": 13,
+   "effects": {
+    "needs_resist": 0.05
+   },
+   "text": "需求衰减-5%"
+  },
+  {
+   "name": "厨师",
+   "tier": 0,
+   "w": 14,
+   "effects": {
+    "regen_bonus": 0.12
+   },
+   "text": "进食回复+12%"
+  },
+  {
+   "name": "裁缝",
+   "tier": 0,
+   "w": 12,
+   "effects": {
+    "needs_resist": 0.06
+   },
+   "text": "需求衰减-6%"
+  },
+  {
+   "name": "木匠",
+   "tier": 0,
+   "w": 13,
+   "effects": {
+    "build_bonus": 0.08,
+    "body_xp": 0.04
+   },
+   "text": "建造-8%"
+  },
+  {
+   "name": "战士",
+   "tier": 0,
+   "w": 19,
+   "effects": {
+    "body_xp": 0.1
+   },
+   "text": "体炼+10%"
+  },
+  {
+   "name": "弓手",
+   "tier": 0,
+   "w": 12,
+   "effects": {
+    "speed_bonus": 0.05
+   },
+   "text": "移速+5%"
+  },
+  {
+   "name": "枪兵",
+   "tier": 0,
+   "w": 12,
+   "effects": {
+    "body_xp": 0.06,
+    "needs_resist": 0.04
+   },
+   "text": "体炼+6%"
+  },
+  {
+   "name": "刺客",
+   "tier": 0,
+   "w": 8,
+   "effects": {
+    "speed_bonus": 0.08,
+    "energy_cost": 0.05
+   },
+   "text": "疾行 省力"
+  },
+  {
+   "name": "见习法师",
+   "tier": 0,
+   "w": 17,
+   "effects": {
+    "magic_xp": 0.1
+   },
+   "text": "魔力+10%"
+  },
+  {
+   "name": "抄写员",
+   "tier": 0,
+   "w": 10,
+   "effects": {
+    "trade_bonus": 0.08,
+    "deadline_bonus": 0.05
+   },
+   "text": "代写誊抄：交易+8% 期限+5%"
+  },
+  {
+   "name": "书记官",
+   "tier": 0,
+   "w": 10,
+   "effects": {
+    "trade_bonus": 0.06,
+    "deadline_bonus": 0.08
+   },
+   "text": "官署文书：交易+6% 期限+8%"
+  },
+  {
+   "name": "商人",
+   "tier": 0,
+   "w": 17,
+   "effects": {
+    "trade_bonus": 0.1
+   },
+   "text": "买入-10%"
+  },
+  {
+   "name": "行商",
+   "tier": 0,
+   "w": 12,
+   "effects": {
+    "trade_bonus": 0.06,
+    "trade_radius": 0.4
+   },
+   "text": "交易+6% 范围+40%"
+  },
+  {
+   "name": "车夫",
+   "tier": 0,
+   "w": 11,
+   "effects": {
+    "speed_bonus": 0.06
+   },
+   "text": "移速+6%"
+  },
+  {
+   "name": "码头工",
+   "tier": 0,
+   "w": 11,
+   "effects": {
+    "body_xp": 0.08,
+    "gather_bonus": 0.04
+   },
+   "text": "负重"
+  },
+  {
+   "name": "信使",
+   "tier": 0,
+   "w": 10,
+   "effects": {
+    "speed_bonus": 0.1
+   },
+   "text": "移速+10%"
+  },
+  {
+   "name": "向导",
+   "tier": 0,
+   "w": 11,
+   "effects": {
+    "trade_radius": 0.4,
+    "speed_bonus": 0.04
+   },
+   "text": "识途：范围+40% 移速+4%"
+  },
+  {
+   "name": "猎户",
+   "tier": 0,
+   "w": 15,
+   "effects": {
+    "gather_bonus": 0.1
+   },
+   "text": "狩猎+10%"
+  },
+  {
+   "name": "守林人",
+   "tier": 0,
+   "w": 10,
+   "effects": {
+    "needs_resist": 0.08
+   },
+   "text": "需求衰减-8%"
+  },
+  {
+   "name": "药圃工",
+   "tier": 0,
+   "w": 10,
+   "effects": {
+    "herb_bonus": 0.2
+   },
+   "text": "草药+20%"
+  },
+  {
+   "name": "医者",
+   "tier": 0,
+   "w": 11,
+   "effects": {
+    "cleanse_bonus": 0.1,
+    "herb_bonus": 0.1
+   },
+   "text": "医治：净化+10% 草药+10%"
+  },
+  {
+   "name": "酒保",
+   "tier": 0,
+   "w": 10,
+   "effects": {
+    "give_bonus": 0.08
+   },
+   "text": "善言"
+  },
+  {
+   "name": "吟游诗人",
+   "tier": 0,
+   "w": 10,
+   "effects": {
+    "magic_xp": 0.08,
+    "give_bonus": 0.05
+   },
+   "text": "主轨+8%"
+  },
+  {
+   "name": "织匠",
+   "tier": 0,
+   "w": 11,
+   "effects": {
+    "trade_bonus": 0.05,
+    "needs_resist": 0.05
+   },
+   "text": "勤俭"
+  },
+  {
+   "name": "陶工",
+   "tier": 0,
+   "w": 11,
+   "effects": {
+    "build_bonus": 0.06,
+    "gather_bonus": 0.05
+   },
+   "text": "制坯"
+  },
+  {
+   "name": "驯兽师",
+   "tier": 0,
+   "w": 10,
+   "effects": {
+    "body_xp": 0.05
+   },
+   "text": "通灵（兽 → 炼体；不涉魔力吸收）"
+  },
+  {
+   "name": "巡夜人",
+   "tier": 0,
+   "w": 10,
+   "effects": {
+    "energy_cost": 0.1
+   },
+   "text": "夜警 省力"
+  },
+  {
+   "name": "拾荒者",
+   "tier": 0,
+   "w": 9,
+   "effects": {
+    "gather_bonus": 0.12
+   },
+   "text": "搜寻+12%"
+  },
+  {
+   "name": "教堂杂役",
+   "tier": 0,
+   "w": 10,
+   "effects": {
+    "energy_cost": 0.08,
+    "body_xp": 0.05
+   },
+   "text": "洒扫服侍：省力8% 体能+5%"
+  },
+  {
+   "name": "学徒",
+   "tier": 0,
+   "w": 11,
+   "effects": {
+    "magic_xp": 0.06,
+    "body_xp": 0.06
+   },
+   "text": "初学乍练"
+  },
+  {
+   "name": "骑士",
+   "tier": 1,
+   "w": 27,
+   "effects": {
+    "body_xp": 0.15,
+    "build_bonus": 0.1
+   },
+   "text": "体炼+15%"
+  },
+  {
+   "name": "宫廷学士",
+   "tier": 1,
+   "w": 23,
+   "effects": {
+    "magic_xp": 0.18
+   },
+   "text": "魔力+18%"
+  },
+  {
+   "name": "行会商人",
+   "tier": 1,
+   "w": 23,
+   "effects": {
+    "trade_bonus": 0.15,
+    "wealth_start": 0.2
+   },
+   "text": "家资+20%"
+  },
+  {
+   "name": "战地医官",
+   "tier": 1,
+   "w": 22,
+   "effects": {
+    "cleanse_bonus": 0.15,
+    "give_bonus": 0.1
+   },
+   "text": "战地救护：净化+15% 鼓劲+10%"
+  },
+  {
+   "name": "游侠队长",
+   "tier": 1,
+   "w": 22,
+   "effects": {
+    "speed_bonus": 0.1,
+    "body_xp": 0.1
+   },
+   "text": "矫健"
+  },
+  {
+   "name": "符文匠",
+   "tier": 1,
+   "w": 22,
+   "effects": {
+    "magic_xp": 0.12,
+    "build_bonus": 0.12
+   },
+   "text": "镌纹（矮人符文天赋）"
+  },
+  {
+   "name": "魔药师",
+   "tier": 1,
+   "w": 22,
+   "effects": {
+    "herb_bonus": 0.25,
+    "trade_bonus": 0.08
+   },
+   "text": "魔药（学院魔药科）"
+  },
+  {
+   "name": "法师",
+   "tier": 1,
+   "w": 23,
+   "effects": {
+    "magic_xp": 0.23
+   },
+   "text": "冥想凝核（主轨+23%）"
+  },
+  {
+   "name": "剑士",
+   "tier": 1,
+   "w": 23,
+   "effects": {
+    "body_xp": 0.18
+   },
+   "text": "呼吸法淬体"
+  },
+  {
+   "name": "城卫长",
+   "tier": 1,
+   "w": 20,
+   "effects": {
+    "body_xp": 0.12,
+    "needs_resist": 0.05
+   },
+   "text": "守备"
+  },
+  {
+   "name": "教区祭司",
+   "tier": 1,
+   "w": 20,
+   "effects": {
+    "cleanse_bonus": 0.15,
+    "give_bonus": 0.08
+   },
+   "text": "圣事（教廷基层）：净化+15% 布道+8%"
+  },
+  {
+   "name": "营造师",
+   "tier": 1,
+   "w": 21,
+   "effects": {
+    "build_bonus": 0.18
+   },
+   "text": "工程"
+  },
+  {
+   "name": "宫廷法师",
+   "tier": 1,
+   "w": 23,
+   "effects": {
+    "magic_xp": 0.23
+   },
+   "text": "宫廷直属（帝室顾问，主轨+23%）"
+  },
+  {
+   "name": "圣殿骑士",
+   "tier": 2,
+   "w": 21,
+   "effects": {
+    "body_xp": 0.2
+   },
+   "text": "誓约（教廷武备；原灵魂 0.10 不并入主轨——并入即引学院资格，破坏 M2.7 教廷/骑士团双资格分叉设计）"
+  },
+  {
+   "name": "冰晶技师",
+   "tier": 2,
+   "w": 19,
+   "effects": {
+    "magic_xp": 0.15,
+    "trade_bonus": 0.15
+   },
+   "text": "冰晶网络（学院学科）"
+  },
+  {
+   "name": "御风船员",
+   "tier": 2,
+   "w": 19,
+   "effects": {
+    "speed_bonus": 0.15,
+    "energy_cost": 0.1
+   },
+   "text": "御风（飞空艇）"
+  },
+  {
+   "name": "教区主教",
+   "tier": 2,
+   "w": 19,
+   "effects": {
+    "cleanse_bonus": 0.2,
+    "give_bonus": 0.12
+   },
+   "text": "教省教务：净化+20% 牧养+12%"
+  },
+  {
+   "name": "教授",
+   "tier": 2,
+   "w": 19,
+   "effects": {
+    "magic_xp": 0.3
+   },
+   "text": "六阶起任（学院，主轨+30%）"
+  },
+  {
+   "name": "大商人",
+   "tier": 2,
+   "w": 19,
+   "effects": {
+    "trade_bonus": 0.22,
+    "wealth_start": 0.3
+   },
+   "text": "商路贯通"
+  },
+  {
+   "name": "魔工师",
+   "tier": 2,
+   "w": 19,
+   "effects": {
+    "build_bonus": 0.2,
+    "magic_xp": 0.1
+   },
+   "text": "魔晶动力（魔法工业）"
+  },
+  {
+   "name": "剑术大师",
+   "tier": 2,
+   "w": 17,
+   "effects": {
+    "body_xp": 0.22,
+    "speed_bonus": 0.06
+   },
+   "text": "六阶剑术"
+  },
+  {
+   "name": "贤者",
+   "tier": 3,
+   "w": 14,
+   "effects": {
+    "magic_xp": 0.4,
+    "deadline_bonus": 0.3
+   },
+   "text": "主轨+40% 智力+30%（艾尔菲亚·推导；原精神力加成并入主轨）"
+  },
+  {
+   "name": "剑尊",
+   "tier": 3,
+   "w": 14,
+   "effects": {
+    "body_xp": 0.25,
+    "speed_bonus": 0.1
+   },
+   "text": "七阶剑术（推导）"
+  },
+  {
+   "name": "圣者",
+   "tier": 3,
+   "w": 11,
+   "effects": {
+    "magic_xp": 0.4
+   },
+   "text": "八阶圣者（推导，主轨+40%）"
+  },
+  {
+   "name": "大主教",
+   "tier": 3,
+   "w": 10,
+   "effects": {
+    "cleanse_bonus": 0.25,
+    "give_bonus": 0.15
+   },
+   "text": "十位大主教皆八阶圣者：净化+25% 布道+15%"
+  },
+  {
+   "name": "探界者",
+   "tier": 3,
+   "w": 11,
+   "effects": {
+    "trade_radius": 1.2,
+    "speed_bonus": 0.1
+   },
+   "text": "方向感+50% 路径记忆+30%（菲莉亚·妖精；范围+120% 移速+10%）"
+  },
+  {
+   "name": "剑帝",
+   "tier": 3,
+   "w": 8,
+   "effects": {
+    "body_xp": 0.3,
+    "sword_power": 0.3,
+    "deadline_bonus": 0.2
+   },
+   "text": "剑术伤害+30% 悟性+50% 剑术精通+30%（盖特）"
+  },
+  {
+   "name": "魔法帝",
+   "tier": 3,
+   "w": 8,
+   "effects": {
+    "magic_xp": 0.5
+   },
+   "text": "九阶魔法帝（推导，主轨+50%）"
+  },
+  {
+   "name": "解构者",
+   "tier": 4,
+   "w": 2,
+   "effects": {
+    "magic_xp": 0.6
+   },
+   "text": "分析+30% 悟性+30%（塔·明伊尔；两轨加成并入主轨 +60%）"
+  },
+  {
+   "name": "毒药师",
+   "tier": 4,
+   "w": 2,
+   "effects": {
+    "herb_bonus": 0.5,
+    "cleanse_bonus": 0.2
+   },
+   "text": "毒与草药理解+50% 解毒净化+20%（艾德里克）"
+  },
+  {
+   "name": "慈悲者",
+   "tier": 4,
+   "w": 3,
+   "effects": {
+    "give_bonus": 0.3,
+    "cleanse_bonus": 0.15
+   },
+   "text": "善良+20% 信任+30% 共情+15% 布施+30% 治愈+15%（阿亚斯·DE）"
+  },
+  {
+   "name": "勇者",
+   "tier": 4,
+   "w": 2,
+   "effects": {
+    "all": 0.15,
+    "growth": 0.2,
+    "needs_resist": 0.25
+   },
+   "text": "全属性+15% 高位威压抗性+25% 守护意志+20% 成长+20%"
+  },
+  {
+   "name": "魔王",
+   "tier": 4,
+   "w": 2,
+   "effects": {
+    "all": 0.2,
+    "body_xp": 0.2,
+    "blood_drain": 0.15
+   },
+   "text": "核心属性+20% 威压+25% 战斗直觉+20% 生命汲取+15%"
+  },
+  {
+   "name": "皇帝",
+   "tier": 4,
+   "w": 2,
+   "effects": {
+    "all": 0.2,
+    "trade_bonus": 0.3,
+    "deadline_bonus": 0.3
+   },
+   "text": "威压+20% 商贸+30% 诏令期限+30%（马尔杜克）"
+  },
+  {
+   "name": "光辉",
+   "tier": 4,
+   "w": 2,
+   "effects": {
+    "spell_power": 0.2,
+    "magic_xp": 0.1,
+    "affinity_bonus": 0.3,
+    "cleanse_bonus": 0.25
+   },
+   "text": "光系+20% 凝聚+10% 光元素亲和+30% 净化+25%（卡尔修斯）"
+  }
+ ],
+ "affinities": [
+  {
+   "name": "流水",
+   "w": 12,
+   "effects": {
+    "regen_bonus": 0.12,
+    "energy_cost": 0.2,
+    "magic_xp": 0.1
+   },
+   "text": "水系威力+10% 消耗-20% 自愈+10% 水系精通+10%（塔·明伊尔）"
+  },
+  {
+   "name": "净化",
+   "w": 10,
+   "effects": {
+    "regen_bonus": 0.15,
+    "needs_resist": 0.06
+   },
+   "text": "生命链·净化治愈（推导）"
+  },
+  {
+   "name": "冰晶",
+   "w": 10,
+   "effects": {
+    "needs_resist": 0.1,
+    "trade_radius": 0.4
+   },
+   "text": "相变潜热·蓄能、冰晶折射·光学隐形（推导）"
+  },
+  {
+   "name": "潮息",
+   "w": 9,
+   "effects": {
+    "energy_cost": 0.12,
+    "rest_bonus": 0.15
+   },
+   "text": "三态循环·再生不竭（推导）"
+  },
+  {
+   "name": "威光",
+   "w": 10,
+   "effects": {
+    "magic_xp": 0.38
+   },
+   "text": "光系魔法加成+38%（马尔杜克·神耀大帝；原灵魂加成并入主轨）"
+  },
+  {
+   "name": "辉疗",
+   "w": 10,
+   "effects": {
+    "regen_bonus": 0.18,
+    "give_bonus": 0.1
+   },
+   "text": "光疗·治愈、光压·护盾（推导）"
+  },
+  {
+   "name": "迷彩",
+   "w": 9,
+   "effects": {
+    "energy_cost": 0.1,
+    "speed_bonus": 0.05
+   },
+   "text": "光学迷彩·隐匿，折射偏转视线（推导）"
+  },
+  {
+   "name": "木灵亲和",
+   "w": 10,
+   "effects": {
+    "herb_bonus": 0.1,
+    "magic_xp": 0.1
+   },
+   "text": "木系威力+10% 精通+10%，森林感知（菲莉亚·妖精）"
+  },
+  {
+   "name": "生机",
+   "w": 11,
+   "effects": {
+    "regen_bonus": 0.14,
+    "give_bonus": 0.08
+   },
+   "text": "生机链·生命恢复与生机灌注（推导）"
+  },
+  {
+   "name": "缠藤",
+   "w": 9,
+   "effects": {
+    "gather_bonus": 0.12,
+    "needs_resist": 0.05
+   },
+   "text": "演化链·控制：毒藤缠绕、麻痹花粉（推导）"
+  },
+  {
+   "name": "腐朽再生",
+   "w": 8,
+   "effects": {
+    "rest_bonus": 0.2,
+    "herb_bonus": 0.15
+   },
+   "text": "腐朽循环·再生（推导）"
+  },
+  {
+   "name": "疾雷",
+   "w": 10,
+   "effects": {
+    "speed_bonus": 0.12,
+    "magic_xp": 0.08
+   },
+   "text": "以电御体·自强化（推导）"
+  },
+  {
+   "name": "电磁护盾",
+   "w": 9,
+   "effects": {
+    "needs_resist": 0.1,
+    "body_xp": 0.08
+   },
+   "text": "静电力场链·电磁护盾（推导）"
+  },
+  {
+   "name": "磁感",
+   "w": 9,
+   "effects": {
+    "trade_radius": 0.8,
+    "magic_xp": 0.06
+   },
+   "text": "磁感索敌·感知（推导；主轨+6%）"
+  },
+  {
+   "name": "电疗",
+   "w": 8,
+   "effects": {
+    "regen_bonus": 0.12,
+    "rest_bonus": 0.12
+   },
+   "text": "电疗·愈，电刺激生机、除颤复苏（推导）"
+  },
+  {
+   "name": "匿影",
+   "w": 10,
+   "effects": {
+    "energy_cost": 0.1,
+    "magic_xp": 0.06
+   },
+   "text": "隐蔽链·藏身形掩气息（推导；主轨+6%）"
+  },
+  {
+   "name": "静默",
+   "w": 9,
+   "effects": {
+    "needs_resist": 0.08,
+    "speed_bonus": 0.05
+   },
+   "text": "声学静默链、辐射屏蔽·反感知（推导）"
+  },
+  {
+   "name": "遮蔽",
+   "w": 8,
+   "effects": {
+    "trade_bonus": 0.1,
+    "gather_bonus": 0.08
+   },
+   "text": "遮蔽链·剥夺视野（推导）"
+  },
+  {
+   "name": "磐固",
+   "w": 10,
+   "effects": {
+    "build_bonus": 0.15,
+    "needs_resist": 0.06
+   },
+   "text": "物质链·防御壁垒、晶体链·硬度（推导）"
+  },
+  {
+   "name": "土障",
+   "w": 9,
+   "effects": {
+    "build_bonus": 0.1,
+    "body_xp": 0.1
+   },
+   "text": "摩擦压实链·土障（推导）"
+  },
+  {
+   "name": "矿感",
+   "w": 9,
+   "effects": {
+    "gather_bonus": 0.15,
+    "trade_radius": 0.4
+   },
+   "text": "感知依赖大地（推导）"
+  },
+  {
+   "name": "轻身",
+   "w": 10,
+   "effects": {
+    "speed_bonus": 0.1,
+    "energy_cost": 0.06
+   },
+   "text": "伯努利链·升力与侧向规避（推导）"
+  },
+  {
+   "name": "湍流",
+   "w": 9,
+   "effects": {
+    "speed_bonus": 0.06,
+    "needs_resist": 0.06
+   },
+   "text": "湍流链·干扰伪装（推导）"
+  },
+  {
+   "name": "气压场",
+   "w": 8,
+   "effects": {
+    "trade_radius": 0.4,
+    "give_bonus": 0.1
+   },
+   "text": "气压链·控场（推导）"
+  },
+  {
+   "name": "灼炼",
+   "w": 9,
+   "effects": {
+    "magic_xp": 0.12,
+    "body_xp": 0.06
+   },
+   "text": "须仰外部可燃介质（推导）"
+  },
+  {
+   "name": "爆燃",
+   "w": 8,
+   "effects": {
+    "body_xp": 0.12,
+    "energy_cost": 0.08
+   },
+   "text": "纯粹破坏与爆发（推导）"
+  },
+  {
+   "name": "引燃",
+   "w": 8,
+   "effects": {
+    "gather_bonus": 0.1,
+    "build_bonus": 0.08
+   },
+   "text": "以外部介质续燃（推导）"
+  },
+  {
+   "name": "吸血",
+   "w": 10,
+   "effects": {
+    "blood_drain": 0.2,
+    "regen_bonus": 0.1
+   },
+   "text": "吸收附近血液/生命力回复（盖特·剑皇公）"
+  },
+  {
+   "name": "元素",
+   "w": 5,
+   "effects": {
+    "magic_xp": 0.1,
+    "growth": 0.1
+   },
+   "text": "能使用所有元素魔法，元素魔法加成+10%（艾尔菲亚）"
+  }
+ ],
+ "eras": [
+  {
+   "key": "genesis",
+   "name": "神代",
+   "desc": "众神共治的太古时代，万古不灭大世界",
+   "alpha_years_ago": 900000,
+   "start_tick": 0
+  },
+  {
+   "key": "theocracy",
+   "name": "天神教初立",
+   "desc": "第一位真神扶持天神教，神代秩序延续",
+   "alpha_years_ago": 1040000,
+   "start_tick": 400
+  },
+  {
+   "key": "schism",
+   "name": "天穹裂变",
+   "desc": "诸神战争，世界断裂为神界与恩利尔大陆",
+   "alpha_years_ago": 900000,
+   "start_tick": 800
+  },
+  {
+   "key": "academy",
+   "name": "魔法学院纪",
+   "desc": "魔法学院创办，学术兴起",
+   "alpha_years_ago": 230000,
+   "start_tick": 1500
+  },
+  {
+   "key": "mingyir",
+   "name": "明伊尔纪",
+   "desc": "塔·明伊尔魔法工业革命，七大行业确立",
+   "alpha_years_ago": 130000,
+   "start_tick": 2500
+  },
+  {
+   "key": "ayyas",
+   "name": "阿亚斯纪",
+   "desc": "天神教鼎盛，白夜清洗者组织活跃",
+   "alpha_years_ago": 90000,
+   "start_tick": 3500
+  },
+  {
+   "key": "alpha",
+   "name": "阿尔法纪元",
+   "desc": "阿尔法元年以降——伊莉斯·Von·安启在世（职阶「始祖」，非公开），神之帝女",
+   "alpha_years_ago": 0,
+   "start_tick": 5000
+  }
+ ],
+ "magic_titles": {
+  "1": "学徒",
+  "2": "术士",
+  "3": "术士",
+  "4": "术师",
+  "5": "术师",
+  "6": "术师",
+  "7": "贤者",
+  "8": "圣者",
+  "9": "魔法帝",
+  "10": "半神"
+ },
+ "sword_titles": {
+  "1": "剑士",
+  "2": "剑士",
+  "3": "剑士",
+  "4": "剑士",
+  "5": "剑士",
+  "6": "大师",
+  "7": "剑尊",
+  "8": "剑圣",
+  "9": "剑帝",
+  "10": "半神"
+ }
+}

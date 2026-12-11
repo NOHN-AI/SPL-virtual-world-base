@@ -367,6 +367,18 @@ Second-Reality/
 ├── compatibility_bridge.py      # Legacy world "customs": semantic / physics / soul verification
 ├── demo/
 │   └── virtual_world.py         # Society simulation demo (rule-layer driven; pygame GUI / headless / --audit)
+├── Enlil Continent/                   # World assets + shared scripts + simulation bridge (merged 2026-12-05)
+│   ├── art/                     #   Portrait sources (was character-art, 37M)
+│   ├── assets-2d/               #   254 sliced PNGs: walk frames/portraits/buildings/props (82M, reused by the 3D rebuild)
+│   ├── assets-py/               #   Python client runtime assets (was demo/assets, 34M; incl. skill_fx/ — 6 un-wired effect videos)
+│   ├── assets-src/              #   Source material (not tracked, 158M)
+│   ├── models-3d/               #   rig glb / fox / prop3d (was generated-3d, 138M)
+│   ├── previews/                #   vibe_images + ui_preview (31M)
+│   ├── data/creation.json       #   Character-creation data (era/gender/vocation/affinity)
+│   ├── godot-world/             #   3D open-world client P1 skeleton (Godot 4.7, cel-shaded; holds a copy of shared/rank_mana.gd)
+│   ├── shared/                  #   terrain.gd · rank_mana.gd · creation.gd · profile.gd · ground.gdshader (authoritative)
+│   ├── tools-2d/                #   Asset pipeline scripts (slicing/hair recolor/sfx, 40M)
+│   └── bridge/bridge_server.py  #   Read-only snapshot bridge: Python engine → Godot
 ├── smoke_test.py                # Account & session security verification
 ├── expert_report.py             # Expert review report export (auditor verdicts + hash anchors)
 ├── system/                      # Real implementation layer (23 modules)

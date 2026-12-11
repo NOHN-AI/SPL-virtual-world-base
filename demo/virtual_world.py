@@ -91,6 +91,32 @@ class AgentState(Enum):
     IDLE="idle"; WORKING="working"; SOCIALIZING="socializing"; RESTING="resting"
     TRADING="trading"; LEARNING="learning"; CREATING="creating"; DEAD="dead"
 
+class _NoMem:
+    """魔兽记忆桩：resolve_duel 会调用 defender.memory.remember，魔兽不入记忆层。"""
+    def remember(self,*a,**k): pass
+
+class Monster:
+    """魔兽（敌对实体，2026-11-29 战斗深化）：不入经济/人格层，只参与追逐与战斗。
+    duck-type resolve_duel/_apply_hit 所需字段（pos/hp/energy/wealth/位阶 0/记忆桩）。"""
+    _seq=0
+    def __init__(self,gx,gy,stage=1):
+        Monster._seq+=1
+        self.aid="M%03d"%Monster._seq
+        self.name="魔兽"; self.is_monster=True; self.alive=True
+        self.pos=Position(int(gx),int(gy))
+        self.fx=float(gx); self.fy=float(gy)
+        self.stage=min(9,max(1,int(stage)))
+        self.max_hp=24.0+10.0*self.stage
+        self.hp=self.max_hp
+        self.dmg=3.0+1.5*self.stage
+        self.energy=100.0; self.wealth=0.0
+        self.vocation=None; self.vocation_tier=0
+        self.vocation_effects={}; self.sword_rank=0; self.magic_rank=0
+        self.needs={"physiology":100.0,"safety":100.0,"belonging":100.0,
+            "esteem":100.0,"self_actualization":50.0}   # _apply_hit 会扣生理——占位避免 AttributeError
+        self.memory=_NoMem()
+        self.atk_cd=0
+
 class EventType(Enum):
     TICK="tick"; BIRTH="birth"; DEATH="death"; MARRIAGE="marriage"
     PRODUCE="produce"; TRADE="trade"; INTERACT="interact"; REST="rest"
@@ -573,6 +599,11 @@ class PlayerAgent:
         self.route="magic"                      # 开局修炼路线：magic=法师 / sword=剑士
         self.alive=True                         # 玩家存活位（死亡唯一入口 _kill_player）
         self.meditate_left=0; self.breathe_left=0   # 修炼进行中的剩余 tick（>0 时不可移动）
+        self.weapon=None                             # 当前武器（WEAPONS 表键；None=徒手）
+        self.learned=set()                           # 已学习技能名（超出本阶的技能需魔晶学习）
+        self.sword_prof=0.0                          # 基础剑术熟练度 0-100（剑法无位阶，威力靠它）
+        self._cast_buff=0.0                          # 「增」类法术留下的下一次施放加成
+        self.blood_stages=[]                         # 背包中魔兽精血的阶位表（炼化取最高阶先炼）
     @property
     def pos(self):
         return Position(int(round(self.fx)),int(round(self.fy)))
@@ -674,22 +705,28 @@ class PlayerAgent:
     # 直接操控元素力者极罕（「元素」魔力特性 ≈0.36% 抽中，bug 级），
     # 不入公共技能表；禀赋元素仅作法术风味调制（+5%）。
     def skill_loadout(self):
-        """技能表（三线并行·用户口径 2026-11-18）：剑法由魔力环阶位解锁，
-        魔法由魔核强度阶位解锁（剑法耗精力，魔法耗魔力）；威力并入职阶效果（sword_power/spell_power）。"""
+        """技能表（用户口径 2026-12-05）：魔法按魔核阶解锁（耗魔力）；
+        剑法无位阶，全部可用，威力由「基础剑术熟练度」决定发挥几成（耗精力）。
+        威力并入职阶效果（sword_power/spell_power）。"""
         _e=self.vocation_effects
         out={}
-        sword=voc.current_skill(self.sword_rank,voc.SWORD_ARTS)
-        spell=voc.current_skill(self.magic_rank,voc.MAGIC_SPELLS)
+        sword=voc.best_sword(self.sword_rank,self.element,self.is_aoneng())
+        spell=voc.current_spell(self.magic_rank,self.element)
         if sword:
-            out["sword"]={"name":sword["name"],"track":"sword",
-                "power":sword["power"]*(1.0+_e.get("sword_power",0.0)),
-                "cost":sword["cost"],"cost_type":"energy"}
+            _prof=getattr(self,"sword_prof",None)
+            if _prof is None: _prof=voc.npc_sword_prof(self.sword_rank)
+            out["sword"]={"name":sword["name"],"track":"sword","kind":sword["kind"],
+                "power":sword["power"]*(1.0+_e.get("sword_power",0.0))
+                        *voc.sword_power_scale(_prof),
+                "cost":sword["cost"],"cost_type":"energy","effect":"伤",
+                "hits":sword["hits"],"element":sword["element"]}
         if spell:
             out["spell"]={"name":spell["name"],"track":"magic",
                 "power":spell["power"]*(1.0+_e.get("spell_power",0.0)
                                          +(0.05 if self.element else 0.0)
                                          +_e.get("affinity_bonus",0.0)),
-                "cost":spell["cost"],"cost_type":"magic","element":self.element}
+                "cost":spell["cost"],"cost_type":"magic","element":spell["element"],
+                "effect":spell["effect"],"rank":spell["rank"]}
         return out
     def best_skill(self):
         """一键切磋自动选轨：威力更高者。"""
@@ -725,13 +762,55 @@ class PlayerAgent:
     # 剑士·呼吸法：用魔力蕴养心脏 → 涨魔力环（魔力环线阶位），每 tick 消耗魔力。
     # 剑士·精血炼化：炼化吸收魔兽精血/龙血改造体质 → 体能线升阶。
     MEDITATE_TICKS=10; BREATHE_TICKS=10
-    MEDITATE_XP=8.0; MEDITATE_MANA=8.0     # 每 tick 魔核成长 / 回魔
-    BREATHE_XP=8.0; BREATHE_MANA_COST=10.0 # 每 tick 魔力环成长 / 耗魔
-    BEAST_BLOOD_XP=30.0; DRAGON_BLOOD_XP=120.0
+    MEDITATE_XP=2.0; MEDITATE_MANA=8.0     # 每 tick 魔核成长 / 回魔（20 XP/次冥想——修炼须经年累月）
+    BREATHE_XP=2.0; BREATHE_MANA_COST=10.0 # 每 tick 魔力环成长 / 耗魔（20 XP/次呼吸法）
+    BEAST_BLOOD_XP=12.0; DRAGON_BLOOD_XP=45.0   # 炼化精血：稀缺材料+12/45 XP（不再一炼升阶）
+
+    def is_aoneng(self):
+        """奥能（用户口径 2026-12-05）：法师或剑士任一线达到 8 阶后，替代魔力的上位能量。
+        本世界 8 阶的称谓正是「剑圣」（魔力环线）/「圣者」（魔核线）。"""
+        return max(self.magic_rank, self.sword_rank) >= voc.AONENG_RANK
+
+    def mana_label(self):
+        return "奥能" if self.is_aoneng() else "魔力"
 
     def mana_max(self):
-        """魔力池上限（用户口径 2026-11-18）：100+20×(魔核强度阶位-1)，升阶即时回满。"""
+        """魔力池上限：
+          8 阶前（用户口径 2026-11-18）= 100 + 20×(魔核强度阶位-1)；
+          凝为奥能后（2026-12-05）    = 240 + 40×(最高线阶位-8)，8 阶处与旧公式刚好衔接。
+        升阶即时回满。"""
+        if self.is_aoneng():
+            return 240.0+40.0*(max(self.magic_rank, self.sword_rank)-voc.AONENG_RANK)
         return 100.0+20.0*(self.magic_rank-1)
+
+    def meditate_mana(self):
+        """冥想回复量：奥能池减半——奥能靠累积，不靠打坐猛灌。"""
+        return self.MEDITATE_MANA*(0.5 if self.is_aoneng() else 1.0)
+
+    def combat_stats(self):
+        """派生战斗数值（角色面板/普攻共用同一把尺，2026-11-29 用户口径）：
+        攻击物理=徒手 6 + 武器威力，×(1+剑威加成)，+2×魔力环阶；
+        法术攻击=10+3×魔核阶，×(1+法术加成)；
+        防御=5+2×三线最高阶；速度=格/秒（含职阶移速加成）。"""
+        _e=self.vocation_effects
+        _wpn=WEAPONS.get(getattr(self,"weapon",None) or "",{"power":0})
+        atk_p=round((6.0+_wpn["power"])*(1.0+_e.get("sword_power",0.0))+2.0*self.sword_rank,1)
+        atk_m=round((10.0+3.0*self.magic_rank)*(1.0+_e.get("spell_power",0.0)
+            +(0.05 if self.element else 0.0)+_e.get("affinity_bonus",0.0)),1)
+        _top=max(self.magic_rank,self.sword_rank,self.body_rank)
+        dfn=round(5.0+2.0*_top,1)
+        spd=round(4.0*(1.0+_e.get("speed_bonus",0.0)),2)
+        return {"atk_phys":atk_p,"atk_magic":atk_m,"defense":dfn,"speed":spd,
+                "weapon":getattr(self,"weapon",None),"mana_pool":round(self.mana_max(),0)}
+
+    def auto_equip(self,item):
+        """拾得武器：威力高于当前武器则自动装备（最小闭环，商店/卸下后补）。"""
+        w=WEAPONS.get(item)
+        if w is None: return False
+        cur=WEAPONS.get(getattr(self,"weapon",None) or "",{"power":0})
+        if w["power"]>cur["power"]:
+            self.weapon=item; return True
+        return False
 
     def apply_route(self,route):
         """应用修炼路线（开局选定）：仅起手侧重加成，三线开局全开（用户口径 2026-11-18）。"""
@@ -759,12 +838,18 @@ class PlayerAgent:
     def _cultivate_step(self):
         """每 tick 推进修炼：冥想→魔核强度（升阶回魔）+回魔；呼吸法→魔力环（升阶）+耗魔。"""
         if self.meditate_left>0:
+            # 吸收魔力三因子（用户口径 2026-11-29）：基数 ×（0.5+魔力亲和度/100）
+            # ×（1+职阶魔力加成）×（1+魔力特性 affinity_bonus）
+            # 吸收效率（XP/秒）= 基数 × 亲和度因子 × 职阶因子 × 特性因子；
+            # 冥想成长值 = 效率 × 冥想时长（秒）——逐 tick 积分（1 tick = 1 现实秒）。
+            _aff=0.5+(getattr(self,"mana_affinity",50)/100.0)
             _b=1.0+self._vocal("magic")
-            self.magic_xp+=self.MEDITATE_XP*_b
+            _trait=1.0+self.vocation_effects.get("affinity_bonus",0.0)
+            self.magic_xp+=self.MEDITATE_XP*_aff*_b*_trait
             while self.magic_rank<10 and self.magic_xp>=self.RANK_XP[self.magic_rank]:
                 self.magic_rank+=1
                 self.mana=self.mana_max()      # 升阶回满
-            self.mana=min(self.mana_max(),self.mana+self.MEDITATE_MANA*_b)
+            self.mana=min(self.mana_max(),self.mana+self.meditate_mana()*_b)
             self.meditate_left-=1
         if self.breathe_left>0:
             if self.mana>=self.BREATHE_MANA_COST:
@@ -776,13 +861,16 @@ class PlayerAgent:
             self.breathe_left-=1
 
     def refine(self):
-        """精血炼化（体能线唯一来源·用户口径）：炼化吸收魔兽精血/龙血改造体质，
-        体能 XP 达标自动升 body_rank（三线并行制）。魔兽精血 +30；龙血 +120。"""
+        """精血炼化（体能线唯一来源·用户口径 2026-11-30）：成长值随魔兽阶位缩放——
+        1 阶精血 +12 XP，9 阶精血 +108 XP（XP=12×阶位）。背包记录阶位，炼化先耗最高阶；
+        龙血固定 +45（稀有上限）。体能 XP 达标自动升 body_rank（三线并行制）。"""
         if self.inventory.get("beast_blood",0)>0:
             self.inventory["beast_blood"]-=1
             if self.inventory["beast_blood"]<=0: self.inventory.pop("beast_blood")
-            self.gain_xp("body",self.BEAST_BLOOD_XP)
-            return "魔兽精血",self.BEAST_BLOOD_XP
+            _st=self.blood_stages.pop() if self.blood_stages else 1   # 后进先出=最高阶（拾取时升序追加）
+            _xp=round(self.BEAST_BLOOD_XP*max(1,_st),1)
+            self.gain_xp("body",_xp)
+            return "魔兽精血(%d阶)"%max(1,_st),_xp
         if self.inventory.get("dragon_blood",0)>0:
             self.inventory["dragon_blood"]-=1
             if self.inventory["dragon_blood"]<=0: self.inventory.pop("dragon_blood")
@@ -814,7 +902,9 @@ class PlayerAgent:
     MAGIC_TITLES={1:"学徒",2:"术士",3:"术士",4:"术师",5:"术师",6:"术师",7:"贤者",8:"圣者",9:"魔法帝",10:"半神"}
     SWORD_TITLES={1:"剑士",2:"剑士",3:"剑士",4:"剑士",5:"剑士",6:"大师",7:"剑尊",8:"剑圣",9:"剑帝",10:"半神"}
     BODY_TITLES={1:"凡躯",2:"壮士",3:"劲士",4:"武者",5:"武师",6:"宗师",7:"大宗师",8:"金刚",9:"不灭",10:"半神"}
-    RANK_XP=[0,40,120,240,400,600,1200,2400,4800,9600]  # 达成 n 阶所需累计经验（1-10，第二批：7 阶起累计翻倍）
+    # 升阶阶梯（2026-11-29 用户口径重调：一次冥想 ≈ 80 XP，各阶需 2-4 次修炼，
+    # 前期不再一冥一阶；事件 XP（切磋/主线/赠予）仍可加速）
+    RANK_XP=[0,250,800,2000,4500,9000,16000,28000,48000,80000]
     # 寿命倒计时（第二批）：阶位 → 自然寿限（年），随三线最高阶位抬升。9/10 阶同取 100000（原表「8-10 阶 10000 / 9 阶+100000」重叠，
     # 按「9 阶起 10 万」口径实现；阶位突破即时抬升寿限，已透支 HP 不回填，但停止透支扣血）。
     LIFESPAN_BY_RANK={1:100,2:100,3:100,4:100,5:100,6:100,7:1000,8:10000,9:100000,10:100000}
@@ -830,6 +920,11 @@ class PlayerAgent:
         _el=e.get("element")               # 职阶也可携带元素亲和（如光辉=光系）
         if _el:
             self.element=_el; self.element_note=voc.ELEMENT_NOTES.get(_el)
+        # 魔力亲和度（第三天赋，用户口径 2026-11-29）：0~100 梯度抽签——
+        # 亲和度越高概率越低（affinity=100×u^2.2：≥95 仅约 2%，≥80 约 10%，≥50 约 27%）。
+        # 它决定冥想吸收效率（见 _cultivate_step 三因子公式）。
+        _u=rng.random()
+        self.mana_affinity=int(round(100*(_u**2.2)))
         aff=voc.draw_affinity(rng)
         if aff is not None:
             self.affinity=aff["name"]; self.affinity_tier=aff["tier"]
@@ -1022,11 +1117,16 @@ class NohnWorld:
     NAMES=["Alpha","Beta","Gamma","Delta","Epsilon","Zeta","Eta","Theta",
            "Iota","Kappa","Lambda","Mu","Nu","Xi","Omicron","Pi",
            "Rho","Sigma","Tau","Upsilon","Phi","Chi","Psi","Omega"]
-    def __init__(self, config=None):
+    def __init__(self, config=None, persona_presets=None):
         self.config=config or WorldConfig(); self.size=self.config.world_size; self._tick=0
         # 全局唯一随机源：所有随机性必须经此，否则世界不可复现
         self._rng=random.Random(self.config.seed)
+        # 人设预设（可选）：静态 JSON，按序覆盖初始居民的姓名/年龄/特质/技能与六模块栈。
+        # 不是随机源、不进 config、不进 state_hash；不传时整条路径与既有行为逐字节一致。
+        self._persona_presets=self._load_persona_presets(persona_presets)
+        self._preset_i=0
         self.agents=[]; self.resources=[]; self.buildings=[]; self.event_log=[]
+        self.monsters=[]; self.drops=[]   # 魔兽与掉落物（战斗深化 2026-11-29）
         self.world_events=[]   # 活跃世界事件：[{id,name,until,mods}]（确定性调度）
         self._agents_by_id={}; self._res_coords=set()
         self.reserve=EconomicReserve(initial_supply=self.config.initial_money_supply,
@@ -1097,8 +1197,69 @@ class NohnWorld:
             if _m not in self._used_names:
                 self._used_names.add(_m); return _m
             _i+=1
+    # ---- 人设预设（LLM 生成的外设数据；核心引擎与随机流不动）----------------
+    @staticmethod
+    def _load_persona_presets(src):
+        if not src:
+            return []
+        try:
+            with open(src,"r",encoding="utf-8") as f:
+                data=json.load(f)
+        except Exception as e:                     # 预设坏了不能拖垮世界：退回纯随机
+            print("[warn] persona_presets 读取失败（%s），本轮不做覆盖"%e)
+            return []
+        pop=data.get("population") if isinstance(data,dict) else None
+        return list(pop or [])
+
+    def _next_persona_preset(self):
+        if self._preset_i>=len(self._persona_presets):
+            return None
+        p=self._persona_presets[self._preset_i]; self._preset_i+=1
+        return p
+
+    @staticmethod
+    def _apply_persona_preset(stack, preset):
+        """把预设里的六模块自设覆盖到 stack。只改取值，不改引擎结构。"""
+        from persona import LANGUAGE_MODES
+        from persona.feature import IdentityNode
+        nodes=preset.get("identity") or []
+        if nodes:
+            stack.identity.identities=[
+                IdentityNode(name=str(n.get("name",""))[:16],
+                    strength=float(n.get("strength",0.5)),
+                    priority=float(n.get("priority",0.5)),
+                    satisfaction=float(n.get("satisfaction",0.5)))
+                for n in nodes[:2] if str(n.get("name","")).strip()]
+            if stack.identity.identities:
+                stack.identity_role=stack.identity.identities[0].name
+        g=preset.get("goal") or {}
+        if g.get("name") and stack.goals.goals:
+            gn=stack.goals.goals[0]
+            gn.name=str(g["name"])[:16]
+            gn.importance=float(g.get("importance",gn.importance))
+            gn.urgency=float(g.get("urgency",gn.urgency))
+            gn.difficulty=float(g.get("difficulty",gn.difficulty))
+            stack.goal_title=gn.name
+        mode=preset.get("language_mode")
+        if mode in LANGUAGE_MODES:
+            stack.language_mode=mode
+            stack.language.mode=mode
+        st=preset.get("style") or {}
+        for k in ("base_verbosity","formality","sarcasm_tendency"):
+            if k in st:
+                setattr(stack.style,k,float(st[k]))
+        for field_name in ("values","biases","world_beliefs"):
+            src=preset.get(field_name) or {}
+            dst=getattr(stack,field_name)
+            for k,v in src.items():
+                if k in dst:
+                    dst[k]=float(v)
+
     def _spawn_agent(self, parent_ids=None, pos=None, age=None):
         rng=self._rng
+        preset=None
+        if parent_ids is None and not getattr(self,"demo_ff",False):
+            preset=self._next_persona_preset()
         name=self._gen_name()
         pos=pos or Position(rng.randint(0,self.size-1),rng.randint(0,self.size-1))
         gen=0
@@ -1112,6 +1273,15 @@ class NohnWorld:
         a=NohnAgent(aid=aid,name=name,pos=pos,generation=gen,age=age,
             personality=make_personality(rng),skills=make_skills(rng),
             wealth=0.0 if parent_ids else rng.uniform(50,150))
+        # 人设预设覆盖：在随机生成之后、人格挂载之前换掉个体参数。
+        # RNG 消耗次数与未启用预设时完全相同，故资源/建筑/其他居民的抽样流不受影响。
+        if preset is not None:
+            a.name=str(preset.get("name",a.name))
+            a.age=int(preset.get("age",a.age))
+            if preset.get("traits"): a.personality=dict(preset["traits"])
+            if preset.get("skills"): a.skills=dict(preset["skills"])
+            # 非 dataclass 字段：asdict() 不会收录，故不进 to_dict()/state_hash
+            a.persona_card={"sex":preset.get("sex"),"background":preset.get("background")}
         # 降生：掷魔力特性觉醒（稀有，不分级）。与玩家 birth_draw 同序消费 world._rng。
         # 元素亲和随特性同得（2026-11-17 口径）：抽到带元素的特性才有，人族默认没有。
         _aff=voc.draw_affinity(rng)
@@ -1124,6 +1294,10 @@ class NohnWorld:
         _nv=voc.draw_common_vocation(rng)
         a.vocation=_nv["name"]; a.vocation_tier=_nv["tier"]
         a.vocation_effects=dict(_nv["effects"])
+        if a.vocation=="铁匠":                    # 铁匠：出售武器（交易可获得，武器不再只靠魔兽掉落）
+            a.inventory["wpn_木剑"]=a.inventory.get("wpn_木剑",0)+2
+            a.inventory["wpn_铁剑"]=a.inventory.get("wpn_铁剑",0)+1
+        a.mana_affinity=40+int(rng.random()*21)   # 居民亲和度 40~60（风味值）
         # 寿数 70±10 年：确定到点必死（_check_deaths），无概率分支。
         a.max_age=60+int(rng.random()*21)
         if parent_ids:
@@ -1148,6 +1322,8 @@ class NohnWorld:
             # 智能体栈：六模块全量实例化（身份取最强技能，目标取最缺口需求）
             a.stack=build_persona_stack(aid=aid,world_seed=self.config.seed,
                 traits=a.personality,skills=a.skills,needs=a.needs)
+            if preset is not None:
+                self._apply_persona_preset(a.stack,preset)
         self.agents.append(a); self._agents_by_id[aid]=a; self._wb+=1
         self._index_agent(a)   # 入空间索引（顺序索引=在 self.agents 中的下标，永不变）
         # 构成公理四·存在：有状态 + 有位置 + 有身份 + 有因果效力，四者齐备方为存在。
@@ -1183,12 +1359,17 @@ class NohnWorld:
         转移，守恒）与三成长。全程入事件流（EventType.DUEL），目标/剧情层复算。"""
         sk=sk or attacker.best_skill()
         if sk is None: return None
+        # 战斗扩展通道（2026-12-05）：effect 只改倍率，不掷骰子，保持零 RNG
+        _eff=sk.get("effect","伤")
+        _dm,_cm,_refund,_note=voc.EFFECT_RULES.get(_eff,voc.EFFECT_RULES["伤"])
         if sk["cost_type"]=="energy":
             if attacker.energy < sk["cost"]: return None
             attacker.energy-=sk["cost"]
+            if _refund>0: attacker.energy=min(100.0,attacker.energy+sk["cost"]*_refund)
         else:
             if attacker.mana < sk["cost"]: return None
             attacker.mana-=sk["cost"]
+            if _refund>0: attacker.mana=min(attacker.mana_max(),attacker.mana+sk["cost"]*_refund)
         def _def_rank(a,track):
             _attr="sword_rank" if track=="sword" else "magic_rank"
             r=getattr(a,_attr,None)   # 三线并行（用户口径 2026-11-18）：防御位阶随攻方技能线
@@ -1196,9 +1377,33 @@ class NohnWorld:
             return 1+0.5*(getattr(a,"vocation_tier",0) or 0)   # 居民位阶派生：1+0.5×职阶档
         def _def_tier(a):
             return (getattr(a,"vocation_tier",0) or 0)
-        dmg=round(sk["power"]/(1.0+0.12*_def_rank(defender,sk["track"])))
-        counter=round((10.0+3.0*_def_tier(defender))/(1.0+0.12*_def_rank(attacker,sk["track"])))   # 居民按职阶档还手
+        # 多段（投射型剑法/连锁类法术）：总威力摊到每段，**每段独立按守方位阶减伤且
+        # 保底 1 点**——所以段数多者穿透高位阶防御，单段重击在对面防御极高时会被减没。
+        _hits=max(1,int(sk.get("hits",1)))
+        _dr=1.0+0.12*_def_rank(defender,sk["track"])
+        _per=sk["power"]*_dm/_hits
+        dmg=round(sum(max(1.0,_per/_dr) for _ in range(_hits)))
+        # 段数≥3 视为连续压制：守方还手再减半（投射型剑法/连锁法术的定位）。
+        # 注：把总威力摊成多段在纯线性减伤下伤害总量不变，所以"多段"的意义落在
+        #     ①每段保底 1 点（极高防御时不被减没）②压制还手，而不是总量更高。
+        _sup=0.5 if _hits>=3 else 1.0
+        counter=round((10.0+3.0*_def_tier(defender))*_cm*_sup/(1.0+0.12*_def_rank(attacker,sk["track"])))   # 居民按职阶档还手
         _apply_hit(defender,dmg); _apply_hit(attacker,counter)
+        # 魔兽：伤害直接落生命（居民走精力/生理，切磋无死亡——魔兽可被击杀，2026-11-29）
+        _killed=False
+        _first_mkill=not getattr(self,"_first_mkill",False)
+        if getattr(defender,"is_monster",False) and defender.alive:
+            defender.hp=max(0.0,defender.hp-dmg)
+            if defender.hp<=0.0:
+                defender.alive=False; _killed=True
+                _pool=list(WEAPON_DROPS.get(min(3,defender.stage),("木剑",)))
+                if self._rng.random()<0.60:
+                    self.drops.append({"pos":(int(defender.fx),int(defender.fy)),
+                        "type":"wpn_"+self._rng.choice(_pool),"amount":1})   # 武器掉落（60%）
+                else:
+                    self.drops.append({"pos":(int(defender.fx),int(defender.fy)),
+                        "type":self._rng.choice(("beast_blood","food")),"amount":2,
+                        "stage":defender.stage})   # 精血带阶位：炼化成长值随阶位缩放
         healed=round(dmg*attacker.vocation_effects.get("blood_drain",0.0))
         if healed>0:
             attacker.energy=min(100.0,attacker.energy+healed)   # 吸血：战斗命中回复
@@ -1212,13 +1417,13 @@ class NohnWorld:
         _ev=Event(eid=self.next_eid(),etype=EventType.DUEL,actor=attacker.pid,
             target=defender.aid,tick=self._tick,
             data={"skill":sk["name"],"track":sk["track"],"dmg":dmg,
-                  "counter":counter,"win":win,"bounty":bounty,"healed":healed,
+                  "counter":counter,"win":win,"bounty":bounty,"healed":healed,"killed":_killed,
                   "via":"player" if attacker.pid=="PLAYER" else "sim"})
         defender.memory.remember("与 %s 切磋，我%s"%(getattr(attacker,"name",None) or attacker.pid,"落败" if win else "获胜"),
                                  0.5,"rivalry",["duel"])   # 战斗入社交记忆（记仇/记谊）
         self.event_log.append(_ev); self._record_event(_ev)
         return {"dmg":dmg,"counter":counter,"win":win,"bounty":bounty,
-                "healed":healed,"skill":sk["name"]}
+                "healed":healed,"skill":sk["name"],"killed":_killed}
 
     # ---- 空间索引：把 perceive / 婚配匹配从 O(N²) 降为邻域查询 ----
     def _index_agent(self, a):
@@ -1512,6 +1717,37 @@ class NohnWorld:
                     self._spawn_agent(parent_ids=(a.aid,p.aid),
                         pos=Position((a.pos.x+p.pos.x)//2,(a.pos.y+p.pos.y)//2),age=0)
         return ev
+    def _monster_tick(self):
+        """魔兽层（2026-11-29 战斗深化）：边缘缓速生成（确定性 _rng），追逐玩家、
+        近身攻击直接扣玩家 HP——战死可达（死亡结算/旁观/重开闭环上线）。
+        纯威胁层：不入事件流、不参与经济。"""
+        p=self.player
+        if p is None or not p.alive: return []
+        if self._tick%600==0 and len([m for m in self.monsters if m.alive])<3:
+            for _ in range(24):
+                gx=self._rng.randint(0,self.size-1); gy=self._rng.randint(0,self.size-1)
+                if math.hypot(gx-p.fx,gy-p.fy)>=15:
+                    self.monsters.append(Monster(gx,gy,stage=1+min(8,self._tick//2500)))   # 阶位随世界历法生长（1-9）
+                    break
+        ev=[]
+        for m in self.monsters:
+            if not m.alive: continue
+            d=math.hypot(p.fx-m.fx,p.fy-m.fy)
+            if d<=1.4:
+                m._moving=False
+                if m.atk_cd<=0:
+                    _hm=round(m.dmg*0.5,1)
+                    p.hp=max(0.0,p.hp-_hm*0.5)          # 魔兽伤害直接落生命（战死可达）
+                    p.energy=max(0.0,p.energy-_hm)
+                    m.atk_cd=3
+                    if p.hp<=0.0: ev.extend(self._kill_player(p,"slain"))
+            elif d>1.4:
+                m._moving=True; m._face_left=(p.fx<m.fx)
+                _sp=min(0.45,d)
+                m.fx+=(p.fx-m.fx)/max(1e-6,d)*_sp; m.fy+=(p.fy-m.fy)/max(1e-6,d)*_sp
+                m.pos.x=int(round(m.fx)); m.pos.y=int(round(m.fy))
+            m.atk_cd=max(0,m.atk_cd-1)
+        return ev
     def _npc_hp_tick(self):
         """HP 体系：仅两条真实扣血源——
         - 补充：带 regen_bonus 者每 tick 自愈 0.5×(1+regen_bonus)；
@@ -1654,7 +1890,7 @@ class NohnWorld:
         self._regenerate_resources(); self._build_houses()
         if not getattr(self,"demo_ff",False):   # 纪元预演期冻结生育：人口由世代补齐维持（防指数爆炸）
             te.extend(self._check_reproduction())
-        te.extend(self._npc_hp_tick()); te.extend(self._check_deaths()); te.extend(self._compliance_check())
+        te.extend(self._monster_tick()); te.extend(self._npc_hp_tick()); te.extend(self._check_deaths()); te.extend(self._compliance_check())
         if self._tick%max(1,self.config.ticks_per_year*5)==0:
             # 世代补齐（每 5 年）：寿数 70±10 到点必死后常态维持开局规模——
             # 与纪元预演同口径（_replenish_era_population 只补缺口、消费 world._rng，确定性）。
@@ -1776,6 +2012,13 @@ class EraCalendar:
         {"key":"alpha","name":"阿尔法纪元","desc":"阿尔法元年以降——伊莉斯·Von·安启在世（职阶「始祖」，非公开），神之帝女","alpha_years_ago":0,"start_tick":5000},
     ]
     @classmethod
+    def era_key_at(cls,tick):
+        """tick → 所属纪元 key（最后一个 start_tick <= tick 的纪元）。"""
+        cur=cls.ERAS[0]["key"]
+        for e in cls.ERAS:
+            if tick>=e["start_tick"]: cur=e["key"]
+        return cur
+    @classmethod
     def get_era(cls,key):
         for e in cls.ERAS:
             if e["key"]==key: return e
@@ -1857,14 +2100,31 @@ OX=(WMAP_W-ISLAND_W)//2                         # 岛左上角 x
 OY=(WMAP_H-ISLAND_H)//2                         # 岛左上角 y
 ISLAND_BOTTOM=OY+ISLAND_H                       # 岛底边 y（岛影沿用）
 
+ELEV_MAP=None   # 每格高度级 0-3（build_ground 生成；纯渲染层，不入 state_hash）
+ELEV_OFF=10     # 每级抬升像素（伪 3D 高度差，2026-11-30 用户口径：高山丘陵要有高度差）
+def _elev_off(wx,wy):
+    """世界点的高度抬升像素：四邻双线性插值（实体上坡/下坡平滑过渡）。"""
+    if ELEV_MAP is None: return 0
+    _tx=(wx-OX)/CELL-0.5; _ty=(wy-OY)/CELL-0.5
+    x0=max(0,min(WORLD_SIZE-1,int(math.floor(_tx)))); x1=min(WORLD_SIZE-1,x0+1)
+    y0=max(0,min(WORLD_SIZE-1,int(math.floor(_ty)))); y1=min(WORLD_SIZE-1,y0+1)
+    fx=max(0.0,min(1.0,_tx-x0)); fy=max(0.0,min(1.0,_ty-y0))
+    e=(ELEV_MAP[x0][y0]*(1-fx)*(1-fy)+ELEV_MAP[x1][y0]*fx*(1-fy)
+      +ELEV_MAP[x0][y1]*(1-fx)*fy+ELEV_MAP[x1][y1]*fx*fy)
+    return int(round(e*ELEV_OFF))
 def tile_center(gx,gy):
-    """格子中心：俯视方块线性映射，格坐标即像素。"""
-    return (OX+gx*CELL+CELL//2, OY+gy*CELL+CELL//2)
+    """格子中心（含伪 3D 高度抬升：全部渲染锚点统一走这里）。"""
+    x=OX+gx*CELL+CELL//2; y=OY+gy*CELL+CELL//2
+    return (x,y-_elev_off(x,y))
 def grid_ground(gx,gy):
     return tile_center(gx,gy)
 def screen_to_grid(mx,my):
     gx=int((mx-OX)//CELL); gy=int((my-OY)//CELL)
-    if 0<=gx<WORLD_SIZE and 0<=gy<WORLD_SIZE: return gx,gy
+    if 0<=gx<WORLD_SIZE and 0<=gy<WORLD_SIZE:
+        if ELEV_MAP is not None:                 # 抬升瓦片的高度补偿（点中视觉位置）
+            gy=int((my-OY+ELEV_MAP[gx][gy]*ELEV_OFF)//CELL)
+            if not (0<=gy<WORLD_SIZE): return None
+        return gx,gy
     return None
 
 # ---- 设置持久化（GUI 层专用：只影响渲染/交互，不进 state_hash）----
@@ -2028,21 +2288,13 @@ PICK_COL={"food":(250,190,130),"water":(90,170,255),"wood":(150,110,70),"stone":
     "herb":(120,210,120),"ore":(200,180,130),"fruit":(255,110,110),
     "crystal":(160,120,255),"beast_blood":(200,60,60),"dragon_blood":(230,50,90)}   # 拾取飞行物配色
 
-# —— 主线任务链（用户口径 2026-11-29「规划一个长链多步骤任务」）：
-# 10 步长链，事件驱动推进（_quest_on），任务列表弹窗（J）承载展示。完成奖励三成长·灵魂 XP。
-QUEST_CHAIN=[
-    {"ev":"gather","need":1,"title":"初次采集","desc":"走近资源按 F 拾取任意物品"},
-    {"ev":"gather","need":5,"title":"备料五份","desc":"继续采集，累计拾取 5 次"},
-    {"ev":"build","need":1,"title":"安身之所","desc":"Q 进入建造模式，左键放置一间住宅"},
-    {"ev":"trade","need":1,"title":"赶集","desc":"与居民完成一次交易（F 打开对话菜单）"},
-    {"ev":"duel_win","need":1,"title":"以武会友","desc":"切磋获胜一场（R 或左键点居民普攻）"},
-    {"ev":"give","need":1,"title":"雪中送炭","desc":"赠予陷入困境的居民一件物品（G）"},
-    {"ev":"create","need":1,"title":"著书立说","desc":"创作一件作品（交互菜单 · 创作）"},
-    {"ev":"meditate","need":1,"title":"蕴养魔核","desc":"完成一次冥想（Y）"},
-    {"ev":"story_join","need":1,"title":"踏入剧情","desc":"按 U 打开剧情菜单，选择势力入线"},
-    {"ev":"story_decide","need":1,"title":"天命抉择","desc":"在剧情中完成一次分支抉择"},
-]
 BLD_LABELS={"house":"住宅","market":"集市","workshop":"工坊","garden":"花园","library":"图书馆"}
+
+# 武器表（2026-11-29 战斗深化）：魔兽掉落/后续商店产出；装备后普攻威力加成（combat_stats 共用）
+WEAPONS={"木剑":{"power":6,"tier":1},"铁剑":{"power":12,"tier":2},
+    "魔晶杖":{"power":12,"tier":2,"magic":True},"精钢剑":{"power":20,"tier":3},
+    "魔核法杖":{"power":24,"tier":3,"magic":True}}
+WEAPON_DROPS={1:("木剑","铁剑"),2:("铁剑","魔晶杖"),3:("魔晶杖","精钢剑")}   # 魔兽阶位→可掉武器
 
 BUILDING_STYLE={"house":{"h":34,"top":(216,118,106),"wall":(226,170,132)},
     "market":{"h":26,"top":(218,150,78),"wall":(240,198,142)},
@@ -2091,7 +2343,7 @@ GT_SAND=(236,210,156); GT_SAND_DARK=(198,170,124); GT_SAND_HI=(246,226,176)
 # 任一资产缺失时逐项回退程序化绘制：TEX 为空 → 程序化瓦片；TEX_SEA 缺 → 程序化海面；
 # BLD_SPR 缺类型 → 该建筑棱柱；PROP_SPR 缺类型 → 程序化树/石。仿真层完全不感知这些差异。
 import os
-ASSET_DIR=os.path.join(os.path.dirname(os.path.abspath(__file__)),"assets")
+ASSET_DIR=os.path.join(_REPO_ROOT,"Enlil Continent","assets-py")
 
 def _load_asset(name):
     try:
@@ -2102,7 +2354,19 @@ def _load_asset(name):
 _PLAYER_PORTRAITS={}   # gender -> 立绘原图 Surface（不 convert：跨 display 模式更安全）
 _PLAYER_THUMBS={}      # (gender,w,h) -> 等比缩放后的 Surface（面板每帧重画，必须缓存）
 PLAYER_ANIM={}         # gender -> {anim: [帧 Surface]}（3D 精灵帧，make_assets.make_player_anim 产出）
+MONSTER_ANIM={}        # anim -> [帧 Surface]（魔兽 3D 帧：Khronos Fox.glb 经 Blender 渲帧+暗紫化，CC0）
 PLAYER_ANIM_ORDER={"idle":8,"walk":8,"run":8,"happy":8}
+
+def _load_monster_anim():
+    """加载魔兽 3D 渲染帧（assets/monster_anim/mon_<anim>_<i>.png）；缺帧则矢量回退。"""
+    if MONSTER_ANIM: return
+    for anim in ("idle","walk","run"):
+        frs=[]
+        for i in range(8):
+            f=_load_asset("monster_anim/mon_%s_%02d"%(anim,i))
+            if f is not None: frs.append(f)
+        if frs: MONSTER_ANIM[anim]=frs
+    if MONSTER_ANIM: print("[monster] 3D 帧加载：%s"%{k:len(v) for k,v in MONSTER_ANIM.items()})
 
 def _load_player_anim():
     """加载 3D 精灵帧（assets/player_anim/<gender>_<anim>_<i>.png）；缺帧则该性别不启用。
@@ -2149,7 +2413,8 @@ def _player_portrait(gender):
     if g not in _PLAYER_PORTRAITS:
         _s=None
         try:
-            _p=os.path.join(ASSET_DIR,"player_%s.png"%g)
+            _p=os.path.join(_REPO_ROOT,"Enlil Continent","assets-2d","art",
+                            "player_portrait_%s.png"%g)
             if os.path.exists(_p): _s=pygame.image.load(_p)
         except Exception:
             _s=None
@@ -2253,7 +2518,10 @@ def load_generated_assets():
               "fence","fence2","flowerbed","flowerbed2"):
         s=_load_asset("prop_"+k)
         if s is not None: PROP_SPR[k]=s
-    for k in ("iris","geat","marduk","elfia","filia","abraham","mingil","edric","ayas","shanla"):
+    for k in ("pine","oak","rock"):     # 3D 静帧优先（Blender 程序化建模渲染，2026-11-29）；缺资产回退贴图
+        s=_load_asset("prop3d/"+k)
+        if s is not None: PROP_SPR[k]=s
+    for k in ("iris","geat","marduk","elfia","filia","abraham","mingil","edric","ayas"):
         s=_load_asset("char_"+k)
         if s is not None: CHAR_SPR[k]=s
     for k in NPC_SKIN_KEYS:
@@ -2438,6 +2706,30 @@ def build_ground(seed,buildings=None):
     s=pygame.Surface((WMAP_W,WMAP_H),pygame.SRCALPHA)
     grid,(pcx,pcy)=terrain_grid(seed,buildings)
     iw=WORLD_SIZE*CELL
+    # 高度图（伪 3D，2026-11-30 用户口径：高山丘陵要有高度差）：丘陵 1-2 级、
+    # 高山 3 级（噪声分级），两遍扫描把相邻高差压到 ≤1（斜坡而非断崖跳变）。
+    global ELEV_MAP
+    _raw=[[0]*WORLD_SIZE for _ in range(WORLD_SIZE)]
+    for gx in range(WORLD_SIZE):
+        for gy in range(WORLD_SIZE):
+            t=grid[gx][gy]
+            _e=0
+            if t==T_HILL:
+                _n=_vnoise(seed+31,gx,gy,11.0)
+                _e=1+(1 if _n>0.55 else 0)+(1 if _n>0.82 else 0)
+            elif t==T_FOREST:
+                _n=_vnoise(seed+41,gx,gy,13.0)
+                _e=1 if _n>0.74 else 0
+            _raw[gx][gy]=_e
+    for _p in range(2):
+        for gx in range(WORLD_SIZE):
+            for gy in range(WORLD_SIZE):
+                _nb=[_raw[x2][y2] for x2,y2 in ((gx-1,gy),(gx+1,gy),(gx,gy-1),(gx,gy+1))
+                     if 0<=x2<WORLD_SIZE and 0<=y2<WORLD_SIZE]
+                if _nb:
+                    _raw[gx][gy]=min(_raw[gx][gy],min(_nb)+1)
+                    _raw[gx][gy]=max(_raw[gx][gy],max(_nb)-1)
+    ELEV_MAP=_raw
     # 1) 海岸：半透明浅蓝外晕 + 白沫环 + 沙滩底（岛体矩形外扩，宽度随瓦片比例缩放）
     _c1=int(round(22*PXS)); _c2=int(round(8*PXS))
     pygame.draw.rect(s,(168,214,244,110),(OX-_c1,OY-_c1,iw+_c1*2,iw+_c1*2))
@@ -2460,7 +2752,22 @@ def build_ground(seed,buildings=None):
     for gx in range(WORLD_SIZE):
         for gy in range(WORLD_SIZE):
             t=grid[gx][gy]; n=_hash2(gx+seed,gy*3+seed)
-            x=OX+gx*CELL; y=OY+gy*CELL
+            x=OX+gx*CELL
+            _e=(ELEV_MAP[gx][gy] if ELEV_MAP else 0)
+            y=OY+gy*CELL-ELEV_OFF*_e
+            _be=(ELEV_MAP[gx][gy+1] if (ELEV_MAP and gy+1<WORLD_SIZE) else 0)
+            _wall=ELEV_OFF*(_e-_be)
+            if _wall>0:                          # 南向悬崖侧壁（伪 3D 高度差）
+                pygame.draw.rect(s,(54,48,46),(x,y+CELL-2,CELL,_wall+2))
+                pygame.draw.rect(s,(96,86,76),(x,y+CELL-2,CELL,3))
+            if ELEV_MAP:                         # 东西向侧壁：邻格更低时补暗边（侧看不再穿帮）
+                _bw=int(ELEV_OFF*max(0,_e-(ELEV_MAP[min(WORLD_SIZE-1,gx+1)][gy] if gx+1<WORLD_SIZE else 0)))
+                if _bw>0: pygame.draw.rect(s,(66,58,52),(x+CELL-3,y-1,3,_wall+_bw+CELL),)
+                _bwx=int(ELEV_OFF*max(0,_e-(ELEV_MAP[max(0,gx-1)][gy] if gx>0 else 0)))
+                if _bwx>0: pygame.draw.rect(s,(110,100,88),(x,y-1,3,_wall+_bwx+CELL))
+            if _e>0:                             # 高处提亮；3 级山顶加雪檐
+                s.fill((255,255,255,min(40,9*_e)),(x,y,CELL,CELL))
+                if _e>=3: pygame.draw.rect(s,(238,242,250),(x,y,CELL,5))
             sub=TEX.get(t)
             if sub is not None:
                 # 变体选择：低频噪声分片切换（同 seed 同图），补丁尺度约 9 格，避免逐格棋盘。
@@ -2584,6 +2891,15 @@ def build_ground(seed,buildings=None):
             _dx=int((_hash2(i*7+k,55)-0.5)*4); _ln=3+int(_hash2(i*9+k,57)*3)
             pygame.draw.line(s,(52,104,74),(px+k*2,py),(px+k*2+_dx,py-_ln),1)
     pygame.draw.rect(s,GT_SAND_DARK,(OX,OY,iw,iw),2)
+    # 4.5) 高山雾气（3 级山顶）：柔和白雾椭圆叠在山顶瓦片中心（氛围，纯渲染）
+    if ELEV_MAP:
+        for gx in range(WORLD_SIZE):
+            for gy in range(WORLD_SIZE):
+                if ELEV_MAP[gx][gy]>=3:
+                    _mx,_my=tile_center(gx,gy)
+                    _fog=pygame.Surface((CELL*3,CELL*2),pygame.SRCALPHA)
+                    pygame.draw.ellipse(_fog,(232,238,248,70),_fog.get_rect())
+                    s.blit(_fog,(_mx-CELL*1.5,_my-CELL))
     # 5) 广场地标：石井（俯视圆井，纯地面装饰，不参与仿真）
     wx,wy=tile_center(pcx,pcy)
     _r1=int(round(13*PXS)); _r2=int(round(11*PXS)); _r3=int(round(7*PXS))
@@ -2661,23 +2977,70 @@ def draw_prop(screen,overlay,p,tick=0):
         pygame.draw.circle(screen,PAL["ink"],(hx,hy),cr,1)
 
 LORE_NPCS=(   # 世界观人物命名 NPC：纯渲染装饰，不进仿真（同广场石井先例）；缺立绘则不出现
-    ("iris","伊莉丝",30,26),("geat","盖特",26,30),("marduk","马尔杜克",34,30),
-    ("elfia","艾尔菲亚",30,34),("mingil","塔·明伊尔",27,27),("abraham","亚伯拉罕",33,27),
-    ("filia","菲莉亚",27,33),("edric","艾德里克",33,33),("ayas","阿亚斯",31,31),
-    ("shanla","珊拉",33,31),
+    # (key, 名, x, y, 所属纪元)——纪元门控（用户口径 2026-12-05）：只在本人纪元现身，
+    # 离开该纪元即永不再遇。神代/天神教初立/天穹裂变三个纪元没有任何传说人物。
+    ("iris","伊莉丝",30,26,"alpha"),("geat","盖特",26,30,"alpha"),
+    ("marduk","马尔杜克",34,30,"alpha"),("elfia","艾尔菲亚",30,34,"alpha"),
+    ("abraham","亚伯拉罕",33,27,"alpha"),("filia","菲莉亚",27,33,"alpha"),
+    ("edric","艾德里克",33,33,"academy"),      # 阿尔法纪 20 万年前出生 → 落在魔法学院纪
+    ("mingil","塔·明伊尔",27,27,"mingyir"),
+    ("ayas","阿亚斯",31,31,"ayyas"),
 )
+_LORE_ERA={c[0]:c[4] for c in LORE_NPCS}
 
 def _lore_cycle_stay(key):
     """传说人物现身参数（确定性，零 RNG）：(周期 tick, 在场 tick)。
-    周期 9000-12000、在场 360-600——个体数小时一遇，符合「不同时代的人随机低概率出没」。"""
+    周期 216000-288000（1 tick/秒下约 60-80 小时一遇）、在场 180-300（3-5 分钟）。
+    传奇就要稀有：合计在场概率 < 1%，且同屏最多 1 位（见绘制处）。"""
     h=zlib.crc32(key.encode("utf-8"))
-    return (9000+h%3000),(360+(h//7)%240)
+    return (216000+h%72000),(180+(h//7)%120)
 def _lore_visible(key,tick):
+    """传说人物是否在场：所属纪元 + 周期窗口（确定性，零 RNG）。"""
+    era=_LORE_ERA.get(key)
+    if era and EraCalendar.era_key_at(tick)!=era: return False
     cycle,stay=_lore_cycle_stay(key)
     h=zlib.crc32(key.encode("utf-8"))
     p0=(h*31)%cycle
     return (tick-p0)%cycle<stay
 _LORE_ANCHOR={}     # 现身瞬间锚定：key -> (gx,gy,现身 tick)
+
+def draw_monster(screen,overlay,m,tick):
+    """魔兽渲染：优先 3D 渲染帧（Fox.glb 管线，暗紫化），缺资产回退程序化矢量。
+    状态选择：追玩家=run，冷却/驻足=idle；朝向=移动方向镜像。血条低于满值显示。"""
+    gxp,gyp=grid_ground(m.fx,m.fy)
+    _pu=0.5+0.5*math.sin(tick*0.25)
+    _draw_shadow(overlay,gxp,gyp,20,6)
+    if MONSTER_ANIM:
+        _anim="run" if getattr(m,"_moving",False) else "idle"
+        _grp=MONSTER_ANIM.get(_anim) or MONSTER_ANIM.get("idle")
+        if _grp:
+            _fr=_grp[int(tick*6)%len(_grp)]
+            _fw,_fh=_fr.get_size()
+            _flip=getattr(m,"_face_left",False)
+            if _flip: _fr=pygame.transform.flip(_fr,True,False)
+            screen.blit(_fr,(gxp-_fw//2,gyp-_fh+6))
+            if m.hp<m.max_hp-0.5:
+                _hw=int(30*m.hp/max(1.0,m.max_hp))
+                pygame.draw.rect(screen,(40,44,66),(gxp-16,gyp-_fh-10,32,4))
+                pygame.draw.rect(screen,(230,90,80),(gxp-16,gyp-_fh-10,max(1,_hw),4))
+            return
+    _pu=0.5+0.5*math.sin(tick*0.25)
+    pygame.draw.ellipse(screen,(58,52,74),(gxp-18,gyp-22,36,20))          # 体
+    pygame.draw.ellipse(screen,(74,66,98),(gxp-14,gyp-20,26,12))          # 背斑
+    pygame.draw.circle(screen,(86,76,112),(gxp+14,gyp-24),9)              # 头
+    pygame.draw.polygon(screen,(58,52,74),
+        [(gxp+20,gyp-26),(gxp+27,gyp-30+int(_pu*2)),(gxp+22,gyp-18)])     # 吻/角
+    pygame.draw.circle(screen,(235,70,60),(gxp+17,gyp-27),2)              # 红眼×2
+    pygame.draw.circle(screen,(235,70,60),(gxp+11,gyp-27),2)
+    for _i,_lx in enumerate((-12,-2,8)):                                  # 三对腿步态
+        _sw=int(math.sin(tick*0.35+_i*2.1)*3)
+        pygame.draw.line(screen,(40,36,56),(gxp+_lx,gyp-6),(gxp+_lx+_sw,gyp+3),3)
+    pygame.draw.polygon(screen,(58,52,74),
+        [(gxp-16,gyp-18),(gxp-30,gyp-26+int(_pu*4)),(gxp-14,gyp-8)])      # 尾
+    if m.hp<m.max_hp-0.5:                                                 # 血条
+        _hw=int(30*m.hp/max(1.0,m.max_hp))
+        pygame.draw.rect(screen,(40,44,66),(gxp-16,gyp-38,32,4))
+        pygame.draw.rect(screen,(230,90,80),(gxp-16,gyp-38,max(1,_hw),4))
 
 def draw_lore_npc(screen,c,tick,font_s):
     spr=CHAR_SPR.get(c[0])
@@ -3441,12 +3804,16 @@ def run_birth_reveal(player, screen=None, snap=None, portrait=None):
             _rounded(_card,(_rx,_ry2,_rw,_rh2),(32,28,50),radius=14,outline=(168,104,242),ow=2,alpha=232)
             pygame.draw.rect(_card,(168,104,242),(_rx,_ry2,_rw,4))
             _yy=_ry2+int(_rh2*0.25)        # 内容垂直居中（同卡一）
+            _affn="魔力亲和度：%d（吸收效率 ×%.2f）"%(getattr(player,"mana_affinity",50),
+                0.5+(getattr(player,"mana_affinity",50)/100.0))
             if _aff:
                 _card.blit(fn.render("魔力特性：%s"%_aff,True,(200,160,255)),(_rx+int(16*_s2),_yy)); _yy+=int(fn.get_linesize()*1.4)
+                _card.blit(fs.render(_affn,True,(190,180,230)),(_rx+int(16*_s2),_yy)); _yy+=int(fs.get_linesize()*1.4)
                 for _ln in _wrap_text(getattr(player,"affinity_text",""),_rw-int(32*_s2),fs):
                     _card.blit(fs.render(_ln,True,DIM),(_rx+int(16*_s2),_yy)); _yy+=int(fs.get_linesize()*1.3)
             else:
                 _card.blit(fn.render("魔力特性：未觉醒",True,(170,176,196)),(_rx+int(16*_s2),_yy)); _yy+=int(fn.get_linesize()*1.4)
+                _card.blit(fs.render(_affn,True,(190,180,230)),(_rx+int(16*_s2),_yy)); _yy+=int(fs.get_linesize()*1.4)
                 _card.blit(fs.render("十分之一者才有 —— 本次你不在其中",True,DIM),(_rx+int(16*_s2),_yy))
         _th=fs.render("Enter / ESC 继续",True,HINT)
         _card.blit(_th,((_cw-_th.get_width())//2,_ch-int(30*_s2)))
@@ -3748,7 +4115,7 @@ def render_ui_previews(outdir="ui_preview", seed=0):
 
 def run_gui(tps=1, max_ticks=None, seed=0, screenshot=None, start_tick=0, config=None,
             auto_story=False, fullscreen=False, route=None, auto_birth=False, map_shot=None,
-            era=None):
+            era=None, persona_seed=None):
     global WW,WH,MAP_W,MAP_H,PANEL_W,STATS_H    # 布局随窗口尺寸重算（HUD 读的是这几个）
     import pygame
     from collections import deque
@@ -3756,6 +4123,13 @@ def run_gui(tps=1, max_ticks=None, seed=0, screenshot=None, start_tick=0, config
     # 窗口自适应 + 全屏 + 缩放相机：世界按 1:1 画进 WMAP_W×WMAP_H 画布，
     # 窗口按 zoom 缩放显示其中一块（滚轮缩放 / 拖拽平移），面板与状态条贴窗口边缘且宽度分档自适应。
     settings=load_settings()       # GUI 设置持久化：只影响渲染/交互层，不进 state_hash
+    # 音效层（audio_fx）：资产在 demo/assets/sfx/，mixer 不可用时静默降级。
+    # 必须在 settings 就绪之后初始化（读取 sfx_on / sfx_volume）。
+    import audio_fx
+    audio_fx.init(enabled=bool(settings.get("sfx_on", True)),
+                  volume=float(settings.get("sfx_volume", 0.7)))
+    if not fullscreen and settings.get("window_preset") and not os.environ.get("SRDEMO_WINDOW"):
+        os.environ["SRDEMO_WINDOW"]=settings["window_preset"]     # 窗口档位记忆（--window 显式指定时优先）
     _view=viewport.Display("Second Reality v2.0 - Anime World (seed=%d)"%seed,
                            fullscreen=fullscreen)
     screen=_view.screen
@@ -3839,7 +4213,38 @@ def run_gui(tps=1, max_ticks=None, seed=0, screenshot=None, start_tick=0, config
         era=run_era_selection(seed=seed, screen=screen)   # 纪元星图=主窗内浮层（单窗口，不重建窗）
     if era is not None:
         start_tick=EraCalendar.get_era(era)["start_tick"]
-    world=story_mod.StoryWorld(config)   # 目标层+剧情层随 tick 自动步进（M2.6/M2.7）
+    world=story_mod.StoryWorld(config, persona_presets=persona_seed)   # 目标层+剧情层随 tick 自动步进（M2.6/M2.7）
+    # —— agent-engine 桥（2026-11-29 长链任务：NPC 跨会话持久灵魂）——
+    # 旁路口径（审查确认）：SQLite 记忆不入 state_hash/账本；绝不消费 world._rng；
+    # 纪元预演（demo_ff）不写；引擎故障整体降级为"没有记忆"。
+    from agent_engine_bridge import AgentEngineBridge
+    _ebridge=AgentEngineBridge(data_dir=os.path.join(
+        os.path.dirname(os.path.abspath(__file__)),".world_data","agent_engine"))
+    def _attach_engine_bridge(w):
+        w.engine_bridge=_ebridge
+        _o_record=w._record_event
+        def _record_with_bridge(e):
+            r=_o_record(e)
+            if _ebridge.ok and not getattr(w,"demo_ff",False):
+                _t=e.etype.value
+                if _t in ("trade","duel","marriage","birth","death","produce"):
+                    _d=e.data or {}
+                    _txt={"trade":lambda:"与 %s 做了一笔买卖"%(e.target or "村民"),
+                          "duel":lambda:"与 %s 切磋，%s"%(e.target or "村民",
+                                "获胜" if _d.get("win") else "落败（%s 伤 %d）"%(_d.get("skill"),_d.get("dmg",0))),
+                          "marriage":lambda:"与 %s 结为伴侣"%(e.target or "伴侣"),
+                          "birth":lambda:"降生于这个世界",
+                          "death":lambda:"生命走到尽头（%s）"%_d.get("cause",""),
+                          "produce":lambda:"创作了《%s》"%_d.get("title","无题")}.get(_t)
+                    if _txt is not None:
+                        _ebridge.record(e.actor,e.tick,_t,_txt(),tags=[_t])
+                        if e.target:
+                            _ebridge.record(e.target,e.tick,_t,
+                                "与 %s 之间：%s"%(e.actor,_txt()),tags=[_t])
+            return r
+        w._record_event=_record_with_bridge
+    _attach_engine_bridge(world)
+    _load_monster_anim()
     if start_tick>0:                     # 纪元开局：快进至纪元 start_tick（纪元=已演化的世界状态）
         print("[era] 纪元预演：快进 %d tick（一次性成本，以已演化世界状态开局）…"%start_tick,flush=True)
         world.demo_ff=True               # 预演冻结生育：人口由世代补齐维持（防指数爆炸挂死）
@@ -3902,11 +4307,26 @@ def run_gui(tps=1, max_ticks=None, seed=0, screenshot=None, start_tick=0, config
     help_dialog=False; help_tab="keys"                 # 按键/设置弹窗（H/F1 或右上按钮）
     ctx_menu=None; ctx_sel=0                           # 上下文交互菜单（E 键）
     death_note=None                                    # 玩家死亡原因（非 None → 结算遮罩；Esc=旁观模式）
+    _pending_learn={}                                  # 技能学习确认挂起（魔晶×2，5 秒内再按同槽确认）
     _life_warned=False                                 # 寿命透支首告警（信息栏只提示一次）
-    _quest={"idx":0,"cnt":0}                           # 主线任务链进度（QUEST_CHAIN；F5 重开复位）
+    _prev_hp=[player.hp if player else 100.0]          # HP 下降红闪检测（战斗受击反馈）
     rebind_action=None; settings_scroll=0              # 键位重绑定捕获 / 设置列表滚动
     _ui_rects=[]                                       # 本帧弹窗可点项（draw 时重建）
     goals_open=False                   # 任务列表大弹窗（J/TAB 开关；左上角通知栏已废除 2026-11-29）
+
+    # ---- 新手引导（tutorial）----
+    # 首次进入按序引导 5 个动作；每步完成即写 settings["tutorial_step"]，F3 可整体跳过。
+    # 只读玩家行为做判定，不改任何仿真状态。
+    TUT_STEPS=[("move","用 W A S D 或方向键移动角色","移动"),
+               ("interact","走到资源旁按 F 拾取","拾取"),
+               ("fight","鼠标左键点击魔兽发起攻击","战斗"),
+               ("panel","按 K 打开角色屏，看三条修炼线","角色"),
+               ("goal","按 J 查看当前任务","任务")]
+    tut_step=int(settings.get("tutorial_step",0))
+    if tut_step<0 or tut_step>=len(TUT_STEPS):
+        tut_step=-1                    # -1 = 已完成或已跳过
+    tut_flags={"move":False,"interact":False,"fight":False,"panel":False,"goal":False}
+    tut_t0=pygame.time.get_ticks()
     show_heat=bool(settings.get("heat",True))
     show_graph=bool(settings.get("graph",True))
     show_eventfx=bool(settings.get("eventfx",True))
@@ -3928,6 +4348,7 @@ def run_gui(tps=1, max_ticks=None, seed=0, screenshot=None, start_tick=0, config
     last_wb=world._wb
 
     def spawn_fx(gx,gy,txt,col,ttl=90):   # ttl 按渲染帧计：60fps 下约 1.5s
+        audio_fx.play_for_text(txt)       # 音效与浮字同源：一处挂钩覆盖全游戏反馈
         cx,cy=tile_center(gx,gy)
         fx.append({"x":cx,"y":cy,"t":txt,"c":col,"ttl":ttl,"age":0})
         if len(fx)>70: del fx[0]
@@ -4057,10 +4478,21 @@ def run_gui(tps=1, max_ticks=None, seed=0, screenshot=None, start_tick=0, config
         for a in world.agents:
             if not _in(*grid_ground(a.pos.x,a.pos.y)): continue
             ents.append((a.pos.x+a.pos.y,2,("a",a)))
+        for m in world.monsters:                        # 魔兽（战斗深化 2026-11-29）
+            if not m.alive or not _in(*grid_ground(m.fx,m.fy)): continue
+            ents.append((m.fx+m.fy,2,("m",m)))
+        for d in world.drops:                           # 掉落物：脚下金袋微光
+            _dx2,_dy2=grid_ground(*d["pos"])
+            if not _in(_dx2,_dy2): continue
+            pygame.draw.circle(screen,(255,206,110),(_dx2,_dy2-6),5)
+            pygame.draw.circle(screen,PAL["ink"],(_dx2,_dy2-6),5,1)
+            pygame.draw.line(screen,(255,230,150),(_dx2-4,_dy2-13),(_dx2+4,_dy2-13),2)
         if world.player:
             if _in(*grid_ground(*_render_xy(world.player))):
                 ents.append((world.player.fx+world.player.fy,3,("p",world.player)))
-        for c in LORE_NPCS:
+        _lore_drawn=False
+        for c in sorted(LORE_NPCS,key=lambda x:x[0]):     # 同屏最多 1 位：按 key 确定性取先
+            if _lore_drawn: break
             if CHAR_SPR.get(c[0]) is None or not _lore_visible(c[0],world._tick): continue
             if c[0] not in _LORE_ANCHOR:            # 现身瞬间定格锚点（玩家近旁，确定性偏移）
                 _px,_py=(int(player.fx),int(player.fy)) if world.player else (30,30)
@@ -4073,6 +4505,7 @@ def run_gui(tps=1, max_ticks=None, seed=0, screenshot=None, start_tick=0, config
                 _ax,_ay,_t0=_LORE_ANCHOR[c[0]]
                 if not _in(*grid_ground(_ax,_ay)): continue
                 ents.append((_ax+_ay,2,("c",(c[0],c[1],_ax,_ay))))
+                _lore_drawn=True
         ents.sort(key=lambda e:(e[0],e[1]))
         # 气泡去重叠：同一屏幕网格内只让一个开口，选中的必开口
         _bub_ok=set(); _bub_seen={}
@@ -4088,6 +4521,7 @@ def run_gui(tps=1, max_ticks=None, seed=0, screenshot=None, start_tick=0, config
             if kind=="b": draw_building_anim(screen,overlay,obj,world._tick)
             elif kind=="r": draw_resource_anim(screen,overlay,obj)
             elif kind=="t": draw_prop(screen,overlay,obj,world._tick)
+            elif kind=="m": draw_monster(screen,overlay,obj,world._tick+render_frac)
             elif kind=="c": draw_lore_npc(screen,obj,world._tick,font_s)
             elif kind=="a": draw_agent_anim(screen,overlay,obj,selected,world._tick,world,warn_surf,font_s,
                     allow_bubble=(obj.aid in _bub_ok),render_xy=_render_xy(obj),tick_f=world._tick+render_frac)
@@ -4342,15 +4776,8 @@ def run_gui(tps=1, max_ticks=None, seed=0, screenshot=None, start_tick=0, config
                 fo=load_cjk_font(int(round(sz*_hs)),b); _font_cache[_k]=fo
             return fo
         _dim=_dim_surface(MAP_W,MAP_H,(8,10,16,150)); screen.blit(_dim,(0,0))
-        # 组装内容行：主线链置顶（用户口径 2026-11-29 长链多步骤任务），其后涌现目标与剧情线
+        # 组装内容行：涌现任务（agent-engine：NPC 需求/婚姻/记忆/魔兽位置驱动，无剧本）
         rows=[]                                            # (文本,颜色)
-        if _quest["idx"]<len(QUEST_CHAIN):
-            _st=QUEST_CHAIN[_quest["idx"]]
-            rows.append(("―― 主线 %d/%d：%s ――"%(_quest["idx"]+1,len(QUEST_CHAIN),_st["title"]),(236,196,120)))
-            rows.append(("   %s（进度 %d/%d）"%(_st["desc"],_quest["cnt"],_st["need"]),(226,232,248)))
-            rows.append(("",(0,0,0)))
-        else:
-            rows.append(("―― 主线任务链全部完成 ★ ――",(160,230,170)))
         for g in gen.active[:8]:
             rows.append(("◆ %s"%g.title,(255,238,150)))
             rows.append(("   %s"%(g.describe(),),(226,232,248)))
@@ -4654,6 +5081,26 @@ def run_gui(tps=1, max_ticks=None, seed=0, screenshot=None, start_tick=0, config
                 screen.blit(_f(12).render("修炼中：冥想 %d tick · 呼吸法 %d tick"%(p.meditate_left,p.breathe_left),
                     True,(255,214,130)),(rx+3*(_bw+int(12*s)),y+int(8*s)))
             y+=_bh+int(20*s)
+            # —— 派生战斗数值（角色面板数值列表，2026-11-29 用户口径）——
+            _cs=p.combat_stats()
+            _statcells=(("物攻","%.0f"%_cs["atk_phys"]),("法攻","%.0f"%_cs["atk_magic"]),
+                        ("防御","%.0f"%_cs["defense"]),("速度","%.1f 格/秒"%_cs["speed"]))
+            _cwid=(rw-int(12*s)*3)//4
+            for i,(k,v) in enumerate(_statcells):
+                _cx=rx+i*(_cwid+int(12*s))
+                _rounded(screen,(_cx,y,_cwid,int(46*s)),(26,30,48),radius=int(10*s),outline=(72,78,108),ow=1,alpha=225)
+                screen.blit(_f(11).render(k,True,PAL["text_dim"]),(_cx+int(12*s),y+int(6*s)))
+                screen.blit(_f(13,True).render(_fit_text(str(v),_cwid-int(20*s),_f(13)),True,(255,238,150)),
+                            (_cx+int(12*s),y+int(24*s)))
+            y+=int(46*s)+int(10*s)
+            # 当前武器 + 特性效果一行
+            _wpn_txt="武器：%s"%(_cs["weapon"] or "徒手")
+            _eff_row="、".join("%s+%d%%"%(_EFF_CN.get(k,k),int(v*100))
+                for k,v in sorted((p.vocation_effects or {}).items())) or "无特性加成"
+            _aff_txt="亲和度 %d"%getattr(p,"mana_affinity",50)
+            screen.blit(_f(11).render(_fit_text(_wpn_txt+" ｜ "+_aff_txt+" ｜ 特性："+_eff_row,rw-int(20*s),_f(11)),
+                True,(170,190,225)),(rx+int(4*s),y+int(4*s)))
+            y+=int(24*s)
             # 底部信息格（坐标为调试信息，右侧 stats 面板已有——角色屏不再重复，补年龄）
             _cells=(("精力","%.0f / 100"%p.energy),
                     ("财富","%.0f"%p.wealth),("位阶",p.rank_title()),
@@ -4726,18 +5173,25 @@ def run_gui(tps=1, max_ticks=None, seed=0, screenshot=None, start_tick=0, config
     _skill_menu_rects=[]                              # (idx,name,Rect) 每帧刷新
     _skill_bar_rects={}                               # 槽位命中区（绘制时刷新）
     def _skill_pool():
-        """全部可配置技能（剑5+魔5=10 个）：不设位阶限制（用户口径），威力按轨效果倍率折算。"""
+        """全部可配置技能：剑法 26（无位阶，全可用）+ 魔法 73（按魔核阶解锁）。
+        剑法威力乘「基础剑术熟练度」发挥倍率；魔法带 element/effect 供战斗扩展通道使用。"""
         _e=player.vocation_effects
+        _prof=getattr(player,"sword_prof",0.0)
+        _buff=float(getattr(player,"_cast_buff",0.0) or 0.0)   # 「增」类法术留下的下一次加成
         out={}
         for s in voc.SWORD_ARTS:
-            out[s["name"]]={"name":s["name"],"track":"sword","rank":s["rank"],
-                "power":s["power"]*(1.0+_e.get("sword_power",0.0)),
-                "cost":s["cost"],"cost_type":"energy"}
+            out[s["name"]]={"name":s["name"],"track":"sword","kind":s["kind"],
+                "power":s["power"]*(1.0+_e.get("sword_power",0.0))
+                        *voc.sword_power_scale(_prof)*(1.0+_buff),
+                "cost":s["cost"],"cost_type":"energy","effect":"伤",
+                "hits":s["hits"],"element":s["element"],
+                "threshold":s["threshold"],"desc":s["desc"]}
         for s in voc.MAGIC_SPELLS:
             out[s["name"]]={"name":s["name"],"track":"magic","rank":s["rank"],
                 "power":s["power"]*(1.0+_e.get("spell_power",0.0)
-                        +(0.05 if player.element else 0.0)+_e.get("affinity_bonus",0.0)),
-                "cost":s["cost"],"cost_type":"magic","element":player.element}
+                        +(0.05 if player.element else 0.0)+_e.get("affinity_bonus",0.0))*(1.0+_buff),
+                "cost":s["cost"],"cost_type":"magic","element":s["element"],
+                "effect":s["effect"],"hits":s.get("hits",1)}
         return out
     def _cast_slot(i):
         """施放槽位技能：最近可及目标（≤3.5 格），走 resolve_duel 结算（伤/反击/赏金全保留）。"""
@@ -4746,24 +5200,64 @@ def run_gui(tps=1, max_ticks=None, seed=0, screenshot=None, start_tick=0, config
             spawn_fx(int(round(player.fx)),int(round(player.fy)),"…",(180,190,210))
             feed.append("槽位 %d 为空——右键技能栏槽位配置技能"%((i+1)%10)); return
         sk=_skill_pool()[name]
+        # 剑法按「准入」判定：贴身无门槛；投射需 6 阶「大师」+ 同元素或已凝奥能；
+        # 意境（裂空斩）需 8 阶「剑圣」。魔法按魔核阶解锁（超阶可用魔晶×2 学会）。
+        if sk["track"]=="sword":
+            _learned=voc.sword_available(sk,player.sword_rank,player.element,player.is_aoneng())
+            if not _learned:
+                _t=sk["threshold"]; _tn=PlayerAgent.SWORD_TITLES.get(_t,"%d阶"%_t)
+                if player.sword_rank<_t:
+                    feed.append("「%s」需 %s（魔力环 %d 阶）——尚未够格"%(sk["name"],_tn,_t))
+                else:
+                    feed.append("「%s」需 %s系魔力或已凝奥能（任一线 8 阶）"%(sk["name"],sk["element"]))
+                spawn_fx(int(round(player.fx)),int(round(player.fy)),"✗",(255,150,110)); return
+        else:
+            _need_rank=player.magic_rank
+            _learned=sk["rank"]<=_need_rank or sk["rank"]==1 or name in player.learned
+        _now=pygame.time.get_ticks()
+        if not _learned:
+            if _pending_learn.get("skill")==name and _now<_pending_learn.get("until",0):
+                if player.inventory.get("crystal",0)>=2:
+                    player.inventory["crystal"]=player.inventory.get("crystal",0)-2
+                    if player.inventory["crystal"]<=0: del player.inventory["crystal"]
+                    player.learned.add(name)
+                    feed.append("✦ 已学会「%s」（消耗魔晶×2）——永久解锁"%name)
+                    _pending_learn.clear()
+                else:
+                    feed.append("学会「%s」需要魔晶×2——当前不足（去采集魔晶）"%(name,))
+                    spawn_fx(int(round(player.fx)),int(round(player.fy)),"✗",(255,120,120))
+                    _pending_learn.clear(); return
+            else:
+                _pending_learn.clear(); _pending_learn.update({"skill":name,"until":_now+5000})
+                feed.append("「%s」超出当前位阶——消耗魔晶×2 学习？5 秒内再按 %d 确认"%(
+                    name,(i+1)%10))
+                spawn_fx(int(round(player.fx)),int(round(player.fy)),"?",(180,200,255))
+                return
         best=None
-        for a in world.agents:
-            if not a.alive or a.aid==player.pid: continue
+        for a in list(world.agents)+list(world.monsters):   # 目标含魔兽（战斗深化）
+            if not getattr(a,"alive",False) or a.aid==player.pid: continue
             d=math.hypot(a.pos.x-player.fx,a.pos.y-player.fy)
             if d<=3.5 and (best is None or d<best[0]): best=(d,a)
         if best is None:
             spawn_fx(int(round(player.fx)),int(round(player.fy)),"…",(255,150,150))
-            feed.append("附近没有可施放目标（走近居民再按 %d）"%((i+1)%10)); return
+            feed.append("附近没有可施放目标（走近居民/魔兽再按 %d）"%((i+1)%10)); return
         r=world.resolve_duel(player,best[1],sk=sk)
         if r is None:
-            feed.append("%s：%s不足（需%d）"%(name,"精力" if sk["cost_type"]=="energy" else "魔力",sk["cost"]))
+            feed.append("%s：%s不足（需%d）"%(name,"精力" if sk["cost_type"]=="energy" else player.mana_label(),sk["cost"]))
             spawn_fx(int(round(player.fx)),int(round(player.fy)),"…",(255,150,150)); return
         nx,ny=grid_ground(best[1].pos.x,best[1].pos.y)
         spawn_fx(nx,ny,("-"+str(r["counter"])) if r["win"] else str(r["dmg"]),
                  (255,210,90) if r["win"] else (235,120,120))
         feed.append("%s · %s：%s（伤%d 还%d）"%(
             sk["name"],best[1].name,"胜" if r["win"] else "负",r["dmg"],r["counter"]))
-        if r["win"]: _quest_on("duel_win")
+        # 基础剑术熟练度：每次用剑法施放都涨（胜 +2 / 负 +1），满 100 封顶
+        if sk["track"]=="sword":
+            _before=float(getattr(player,"sword_prof",0.0))
+            player.sword_prof=min(voc.SWORD_PROF_MAX,_before+(2.0 if r["win"] else 1.0))
+            if int(player.sword_prof//10)>int(_before//10):
+                feed.append("✦ 基础剑术熟练度 %.0f / %.0f"%(player.sword_prof,voc.SWORD_PROF_MAX))
+        # 「增」类法术：本次减半，下一次施放威力 +50%
+        player._cast_buff=1.5 if sk.get("effect")=="增" else 0.0
     def _assign_slot(i,name):
         """配置槽位并落盘（settings.skillbar）。name=None = 清空。"""
         nonlocal _skillbar
@@ -4771,25 +5265,6 @@ def run_gui(tps=1, max_ticks=None, seed=0, screenshot=None, start_tick=0, config
         settings["skillbar"]=[x for x in _skillbar]
         save_settings(settings)
         feed.append("槽位 %d ← %s"%((i+1)%10,name or "（清空）"))
-    def _quest_on(ev):
-        """主线链推进：当前步骤的事件命中 → 计数+1；达标则进入下一步（奖励灵魂 XP）。
-        事件乱序不打断——只认当前步骤的事件键（QUEST_CHAIN）。"""
-        if _quest["idx"]>=len(QUEST_CHAIN): return
-        st=QUEST_CHAIN[_quest["idx"]]
-        if st["ev"]!=ev: return
-        _quest["cnt"]+=1
-        if _quest["cnt"]<st["need"]:
-            feed.append("◆ 主线·%s 进度 %d/%d"%(st["title"],_quest["cnt"],st["need"])); return
-        _quest["idx"]+=1; _quest["cnt"]=0
-        player.gain_xp("soul",3)                       # 三成长·灵魂：主线推进酬赏
-        spawn_fx(int(round(player.fx)),int(round(player.fy)),"✓",(130,255,160))
-        feed.append("✓ 主线完成：%s（%d/%d）"%(st["title"],_quest["idx"],len(QUEST_CHAIN)))
-        if _quest["idx"]<len(QUEST_CHAIN):
-            _nx=QUEST_CHAIN[_quest["idx"]]
-            feed.append("→ 新主线：%s——%s"%(_nx["title"],_nx["desc"]))
-        else:
-            feed.append("★ 主线任务链全部完成！")
-
     def _gather_fx(rt):
         """拾取反馈：采集物从资源点沿弧线飞向玩家 + grab 姿势（到达时 draw_world 弹 +1）。"""
         nonlocal player_happy_until
@@ -4801,7 +5276,6 @@ def run_gui(tps=1, max_ticks=None, seed=0, screenshot=None, start_tick=0, config
         _pickups.append({"sx":_sx,"sy":_sy,"t0":world._tick+render_frac,
             "col":PICK_COL.get(rt,(252,212,120)),"label":RES_LABELS.get(rt,rt)})
         player_happy_until=pygame.time.get_ticks()+400
-        _quest_on("gather")
 
     def _do_click(pos):
         """点击地图：选人 / 采集 / 交易 / 建造。pos 是窗口坐标。"""
@@ -4814,27 +5288,32 @@ def run_gui(tps=1, max_ticks=None, seed=0, screenshot=None, start_tick=0, config
         if not g: return
         gx,gy=g
         click_fx=[gx,gy,12]                          # 点击处画一圈扩散菱形，看得见反应
-        for a in world.agents:
-            if a.alive and a.pos.x==gx and a.pos.y==gy:
-                _d=math.hypot(a.pos.x-player.fx,a.pos.y-player.fy)
-                _ks=pygame.key.get_pressed()
-                if _d<=4.0 and not (_ks[pygame.K_LSHIFT] or _ks[pygame.K_RSHIFT]):
-                    _do_basic_attack(a)          # 普攻：左键点居民=攻击（射程 4 格）
-                else:
-                    selected=a                   # 超射程 / Shift+点击=查看
+        # 攻击/选中命中（1.2 格容差）：移动目标不需要点中脚下整格（修复左键攻击失效）
+        _cands=[(math.hypot(a.pos.x-gx,a.pos.y-gy),"a",a) for a in world.agents if a.alive]
+        _cands+=[(math.hypot(m.fx-gx,m.fy-gy),"m",m) for m in world.monsters if m.alive]
+        _cands=[c for c in _cands if c[0]<=1.2]
+        _cands.sort(key=lambda c:(c[0],getattr(c[2],"aid","")))
+        if _cands:
+            _kind,_obj=_cands[0][1],_cands[0][2]
+            _d=math.hypot(_obj.pos.x-player.fx,_obj.pos.y-player.fy) if _kind=="a"                 else math.hypot(_obj.fx-player.fx,_obj.fy-player.fy)
+            _ks=pygame.key.get_pressed()
+            if _kind=="a" and (_d>4.0 or (_ks[pygame.K_LSHIFT] or _ks[pygame.K_RSHIFT])):
+                selected=_obj                   # 超射程 / Shift=查看
                 return
+            _do_basic_attack(_obj)              # 普攻（居民/魔兽同一结算）
+            return
         selected=None
         if player.action_mode=="build":
             if player.build(world,build_type):
                 aid,ch=world.assets.register("building",player.pid,
                     {"type":build_type,"pos":player.pos.__dict__,"tick":world._tick})
-                feed.append("Built %s  asset=%s"%(build_type,aid[:20])); _quest_on("build")
+                feed.append("Built %s  asset=%s"%(build_type,aid[:20]))
             else: feed.append("Cannot build here")
         elif player.action_mode=="trade":
             for a in world.agents:
                 if a.alive and a.pos.x==gx and a.pos.y==gy:
                     result=player.trade(a,world)
-                    if result: feed.append("Traded %s for %d"%(result[0],result[1])); _quest_on("trade")
+                    if result: feed.append("Traded %s for %d"%(result[0],result[1]))
                     else: feed.append("Trade failed")
                     break
         else:
@@ -4850,11 +5329,11 @@ def run_gui(tps=1, max_ticks=None, seed=0, screenshot=None, start_tick=0, config
     def _do_basic_attack(target):
         """普攻（鼠标左键，用户口径 2026-11-29）：零耗基础攻击，走 resolve_duel 同一结算
         （伤害/反击/赏金全保留）。威力 10，按较高一线的威力加成折算。"""
+        _cs=player.combat_stats()
         _sword_first=player.sword_rank>=player.magic_rank
         _track="sword" if _sword_first else "magic"
-        sk={"name":"普攻","track":_track,"rank":1,
-            "power":10.0*(1.0+player.vocation_effects.get(
-                "sword_power" if _sword_first else "spell_power",0.0)),
+        sk={"name":"普攻"+(("（"+player.weapon+"）") if player.weapon else ""),
+            "track":_track,"rank":1,"power":_cs["atk_phys"] if _sword_first else _cs["atk_magic"]*0.8,
             "cost":0,"cost_type":"energy"}
         r=world.resolve_duel(player,target,sk=sk)
         if r is None:
@@ -4866,7 +5345,6 @@ def run_gui(tps=1, max_ticks=None, seed=0, screenshot=None, start_tick=0, config
                  (255,210,90) if r["win"] else (235,120,120))
         feed.append("普攻 · %s：%s（伤%d 还%d）"%(
             target.name,"胜" if r["win"] else "负",r["dmg"],r["counter"]))
-        if r["win"]: _quest_on("duel_win")
 
     # —— 交互键（坎公式：一个 E 键管上下文交互）——
     def _nearest_trade_npc(radius=None):
@@ -4886,7 +5364,7 @@ def run_gui(tps=1, max_ticks=None, seed=0, screenshot=None, start_tick=0, config
             return
         result=player.trade(a,world)
         if result:
-            feed.append("Traded %s for %d"%(result[0],result[1])); _quest_on("trade")
+            feed.append("Traded %s for %d"%(result[0],result[1]))
             spawn_fx(a.pos.x,a.pos.y,"$",EVENT_COLOR["trade"])
         else:
             feed.append("Trade failed（没钱或对方无货）")
@@ -4898,7 +5376,7 @@ def run_gui(tps=1, max_ticks=None, seed=0, screenshot=None, start_tick=0, config
         title="作品#%d"%world._tick
         aid,ch=player.create_work(world,title)
         if aid:
-            feed.append("创作《%s》 asset=%s"%(title,aid[:18])); _quest_on("create")
+            feed.append("创作《%s》 asset=%s"%(title,aid[:18]))
             spawn_fx(int(round(player.fx)),int(round(player.fy)),"✦",(255,230,120))
             player_happy_until=pygame.time.get_ticks()+1000   # happy 动画：播约一个 8 帧循环（1 秒）
     def _do_legacy():
@@ -4941,7 +5419,7 @@ def run_gui(tps=1, max_ticks=None, seed=0, screenshot=None, start_tick=0, config
             a.needs["belonging"]=min(100.0,a.needs["belonging"]+_boost)
         a.memory.remember("收到 %s 赠予"%item,0.6,"grateful",["gift"])
         player.gain_xp("soul",3)             # 三成长·灵魂：赠予
-        feed.append("赠予 %s 一件 %s"%(a.name,item)); _quest_on("give")
+        feed.append("赠予 %s 一件 %s"%(a.name,item))
         spawn_fx(a.pos.x,a.pos.y,"♥",(255,140,180))
         player_happy_until=pygame.time.get_ticks()+1000   # happy 动画：播约一个 8 帧循环（1 秒）
 
@@ -4966,7 +5444,6 @@ def run_gui(tps=1, max_ticks=None, seed=0, screenshot=None, start_tick=0, config
         feed.append("切磋·%s：%s（伤%d 还%d%s）"%(
             r["skill"],"胜" if r["win"] else "负",r["dmg"],r["counter"],
             (" 赏金%.0f"%r["bounty"]) if r["bounty"] else ""))
-        if r["win"]: _quest_on("duel_win")
 
     # —— 键位注册表（单一事实源：分发 / 弹窗 / 冲突检测共用同一张表）——
     def _act_pause():
@@ -4985,6 +5462,7 @@ def run_gui(tps=1, max_ticks=None, seed=0, screenshot=None, start_tick=0, config
     def _act_reset():
         nonlocal world,player,selected,story_menu,route,death_note,_life_warned
         world=story_mod.StoryWorld(config)
+        _attach_engine_bridge(world); _load_monster_anim()               # 引擎桥随重开重挂（记忆跨会话：F5 不清库）
         for _i in range(start_tick):               # 重开回同纪元（与启动口径一致）
             world.tick()
             if (_i+1)%100==0: pygame.event.pump()  # 预演同口径：泵事件防「未响应」
@@ -4993,7 +5471,6 @@ def run_gui(tps=1, max_ticks=None, seed=0, screenshot=None, start_tick=0, config
         player=world.add_player(route=route)
         selected=None; fx.clear(); feed.clear(); story_menu=None
         death_note=None; _life_warned=False        # 死亡/寿命告警随重开复位
-        _quest["idx"]=0; _quest["cnt"]=0           # 主线链随重开复位
     def _act_help():
         nonlocal help_dialog
         help_dialog=not help_dialog
@@ -5018,8 +5495,29 @@ def run_gui(tps=1, max_ticks=None, seed=0, screenshot=None, start_tick=0, config
     def _act_zoom_out(): _zoom_at(zoom/1.18,MAP_W/2.0,MAP_H/2.0)
     def _act_zoom_in(): _zoom_at(zoom*1.18,MAP_W/2.0,MAP_H/2.0)
     def _act_interact():
-        """F 键拾取/对话二合一：脚下有资源→拾取（飞行动画+grab 姿势）；
+        """F 键拾取/对话二合一：脚下有魔兽掉落→拾取；有资源→拾取（飞行动画+grab 姿势）；
         否则打开近旁交互菜单（对话/交易/切磋/赠予/创作/采集）。"""
+        tut_flags["interact"]=True      # 新手引导：拾取/对话步骤判定
+        for d in world.drops:
+            if d["pos"]==(int(round(player.fx)),int(round(player.fy))):
+                _t=d["type"]
+                if _t.startswith("wpn_"):          # 武器：威力更高自动装备
+                    _w=_t[4:]
+                    if player.auto_equip(_w):
+                        feed.append("装备武器：%s（普攻威力提升）"%_w)
+                        spawn_fx(int(round(player.fx)),int(round(player.fy)),"✦",(255,220,140))
+                    else:
+                        feed.append("拾得 %s——威力不及当前武器，已收进背包"%_w)
+                        player.inventory["wpn_"+_w]=player.inventory.get("wpn_"+_w,0)+1
+                else:
+                    player.inventory[_t]=player.inventory.get(_t,0)+d["amount"]
+                    if _t=="beast_blood" and d.get("stage"):
+                        player.blood_stages+=[d["stage"]]*d["amount"]   # 精血阶位记录（炼化按阶计酬）
+                    feed.append("拾取魔兽掉落：%s ×%d"%(RES_LABELS.get(_t,_t),d["amount"]))
+                spawn_fx(int(round(player.fx)),int(round(player.fy)),
+                    "+"+RES_LABELS.get(_t,_t),(255,200,120))
+                world.drops.remove(d)
+                return
         rt,g2=player.gather(world)
         if rt:
             feed.append("拾取 %dx %s"%(g2,RES_LABELS.get(rt,rt)))
@@ -5044,7 +5542,7 @@ def run_gui(tps=1, max_ticks=None, seed=0, screenshot=None, start_tick=0, config
         player.action_mode="trade" if player.action_mode!="trade" else "observe"
     def _act_meditate():
         if player.start_meditate():
-            feed.append("冥想开始：吸收大气魔力蕴养魔核（%d tick）"%player.MEDITATE_TICKS); _quest_on("meditate")
+            feed.append("冥想开始：吸收大气魔力蕴养魔核（%d tick）"%player.MEDITATE_TICKS)
         else:
             feed.append("冥想进行中，暂不能再次入定")
     def _act_breathe():
@@ -5103,6 +5601,82 @@ def run_gui(tps=1, max_ticks=None, seed=0, screenshot=None, start_tick=0, config
         cam_free=not cam_free; cam_hold=False
         feed.append("自由镜头：%s"%("开（解除跟随）" if cam_free else "关（恢复跟随）"))
 
+    def _act_chronicle():
+        """F4：进入立绘叙事层（vn_dialogue）。阻塞播放，期间仿真暂停。
+
+        纯渲染层，不读写世界状态；退出后主循环照常接管。ESC 返回。
+        """
+        try:
+            import vn_dialogue
+        except Exception as _e:
+            feed.append("立绘叙事层不可用：%s"%_e)
+            return
+        vn_dialogue.play(_view.screen, 0)
+        feed.append("立绘编年史 · 已返回世界")
+
+    def _act_sfx_toggle():
+        """F2：音效静音开关，状态持久化到 settings。"""
+        on = audio_fx.toggle()
+        settings["sfx_on"] = bool(on)
+        save_settings(settings)
+        feed.append("音效：%s" % ("开" if on else "关"))
+
+    def _act_tut_skip():
+        """F3：跳过新手引导，写入 settings 后不再出现。"""
+        nonlocal tut_step
+        tut_step = -1
+        settings["tutorial_step"] = -1
+        save_settings(settings)
+        feed.append("新手引导：已跳过")
+
+    def draw_tutorial():
+        """新手引导横幅：只读玩家行为推进步骤，不改仿真状态。"""
+        nonlocal tut_step, tut_t0
+        if tut_step < 0:
+            return
+
+        # 行为判定（全部只读现有状态）
+        if _atk_anim["t0"]:
+            tut_flags["fight"] = True
+        if panel_open:
+            tut_flags["panel"] = True
+        if goals_open:
+            tut_flags["goal"] = True
+
+        # 连续推进已完成的步骤
+        while 0 <= tut_step < len(TUT_STEPS):
+            k = TUT_STEPS[tut_step][0]
+            if not tut_flags.get(k):
+                break
+            tut_flags[k] = False
+            tut_step += 1
+            tut_t0 = pygame.time.get_ticks()
+            settings["tutorial_step"] = tut_step if tut_step < len(TUT_STEPS) else -1
+            save_settings(settings)
+
+        if tut_step < 0 or tut_step >= len(TUT_STEPS):
+            tut_step = -1
+            return
+
+        # 全屏/弹窗态让位，避免叠在一起看不清
+        if panel_open or goals_open or help_dialog or story_menu is not None:
+            return
+
+        bw = int(min(WW * 0.52, 640)); bh = 72
+        bx = (WW - bw) // 2; by = WH - 214
+        box = pygame.Surface((bw, bh), pygame.SRCALPHA)
+        box.fill((9, 11, 18, 228))
+        screen.blit(box, (bx, by))
+        pygame.draw.rect(screen, (198, 166, 98), (bx, by, bw, bh), 1)
+        pygame.draw.rect(screen, (198, 166, 98), (bx, by, 4, bh))
+
+        num = font_b.render("%d / %d" % (tut_step + 1, len(TUT_STEPS)), True, (198, 166, 98))
+        screen.blit(num, (bx + 18, by + 10))
+        tip = font_b.render(TUT_STEPS[tut_step][1], True, (238, 238, 244))
+        screen.blit(tip, (bx + 18, by + 38))
+        skip = font_s.render("F3 跳过引导", True, (138, 140, 158))
+        screen.blit(skip, (bx + bw - skip.get_width() - 16, by + 12))
+
     _btn_act={"meditate":_act_meditate,
               "breathe":_act_breathe,"refine":_act_refine,
               "panel_toggle":_act_panel_toggle,
@@ -5118,6 +5692,8 @@ def run_gui(tps=1, max_ticks=None, seed=0, screenshot=None, start_tick=0, config
         # F6 存档已移除（2026-11-29 审查）：save_state 有写无读（全仓无 load 路径），
         # 写盘无语义，徒增误导。恢复存档需先补 load_state 完整回读设计。
         ("shot","P",pygame.K_p,"截图保存","基础",_act_shot),
+        ("sfx","F2",pygame.K_F2,"音效开关","基础",_act_sfx_toggle),
+        ("tut_skip","F3",pygame.K_F3,"跳过新手引导","基础",_act_tut_skip),
         ("reset","F5",pygame.K_F5,"重开新世界","基础",_act_reset),
         ("help","H",pygame.K_h,"按键 / 设置弹窗","基础",_act_help),
         ("home","HOME",pygame.K_HOME,"镜头回角色","视角",_act_home),
@@ -5141,6 +5717,7 @@ def run_gui(tps=1, max_ticks=None, seed=0, screenshot=None, start_tick=0, config
         ("give","G",pygame.K_g,"赠予","交互",_act_give),
         ("legacy","L",pygame.K_l,"遗产结算","交互",_act_legacy),
         ("story","U",pygame.K_u,"剧情菜单","交互",_act_story),
+        ("chronicle","F4",pygame.K_F4,"立绘编年史（恩利尔大陆·叙事层）","交互",_act_chronicle),
         ("build","Q",pygame.K_q,"建造模式开关","交互",_act_build),
         ("buildtype","9",pygame.K_9,"建造类型切换（建造模式中）","交互",_act_buildtype),
         ("meditate","Y",pygame.K_y,"冥想（蕴养魔核，占时）","交互",_act_meditate),
@@ -5192,7 +5769,8 @@ def run_gui(tps=1, max_ticks=None, seed=0, screenshot=None, start_tick=0, config
         if abs(_dx)>2 or abs(_dy)>2: return a.fx,a.fy
         return pv[0]+_dx*render_frac, pv[1]+_dy*render_frac
     def _help_btn_rect():
-        return pygame.Rect(WW-152,16,100,26)
+        _side=int(max(80,WW*0.06))             # 2026-11-30：纯⚙图标，尺寸随窗口自适应（大屏≈150px）
+        return pygame.Rect(WW-_side-16,12,_side,_side)
     def _help_dlg_rect():
         _hs=min(1.7,max(1.0,MAP_W/1280.0))     # 面板随窗宽放大：大窗下字号与版式同步放大（2026-11-29 用户反馈）
         w=int(760*_hs); h=int(470*_hs)
@@ -5223,6 +5801,14 @@ def run_gui(tps=1, max_ticks=None, seed=0, screenshot=None, start_tick=0, config
             elif kind=="resetbinds":
                 settings["keybinds"]={}; save_settings(settings)
                 KEYACT.clear(); KEYACT.update(_build_keyact())
+            elif kind=="win":
+                if payload=="fullscreen":
+                    _view.set_fullscreen(True)
+                else:
+                    _a=payload.split("x")
+                    _view.set_fullscreen(False)
+                    _view.set_window_size(int(_a[0]),int(_a[1]))
+                    settings["window_preset"]=payload; save_settings(settings)
             return True
         return True                                   # 弹窗内空白：吞掉
     def draw_event_banner():
@@ -5327,9 +5913,16 @@ def run_gui(tps=1, max_ticks=None, seed=0, screenshot=None, start_tick=0, config
         r=_help_btn_rect()
         _rounded(screen,r,(70,76,110) if help_dialog else (40,44,66),
                  radius=8,outline=(100,108,150),ow=1)
-        t=("× 关闭" if help_dialog else "按键/设置(H)")
-        screen.blit(font_s.render(t,True,PAL["text"]),
-                    (r.x+(r.w-font_s.size(t)[0])//2,r.y+5))
+        # 程序化齿轮图标（无文字）：外齿 8 枚 + 圆环 + 中孔；弹窗开着时金色
+        _col=PAL["gold"] if help_dialog else PAL["text"]
+        _cx,_cy=r.centerx,r.centery
+        _R=r.w*0.30
+        for i in range(8):
+            _a=i*math.pi/4
+            _tx=_cx+(_R+r.w*0.085)*math.cos(_a); _ty=_cy+(_R+r.w*0.085)*math.sin(_a)
+            pygame.draw.circle(screen,_col,(int(_tx),int(_ty)),int(r.w*0.06))
+        pygame.draw.circle(screen,_col,(_cx,_cy),int(_R),max(3,int(r.w*0.06)))
+        pygame.draw.circle(screen,_col,(_cx,_cy),int(r.w*0.10))
     def _draw_key_chip(cx,yy,txt,hs=1.0,fo=None):
         fo=fo or font_s
         _kw=int(58*hs); _kh=int(17*hs)
@@ -5405,6 +5998,22 @@ def run_gui(tps=1, max_ticks=None, seed=0, screenshot=None, start_tick=0, config
                         (sb.x+int(10*_hs),y+int(9*_hs)))
             _ui_rects.append((sb,"speed",None))
             y+=int(44*_hs)
+            # —— 窗口档位（2026-11-29 用户口径）：点击即切，档位落盘记忆 ——
+            screen.blit(_hf(12).render("窗口档位（点击切换；全屏按 F11/ESC 退出）",
+                        True,PAL["text_dim"]),(r.x+int(24*_hs),y))
+            y+=int(24*_hs)
+            _cur_preset=settings.get("window_preset","")
+            for lab,pre in (("窗口 1280×720","1280x720"),("窗口 1600×900","1600x900"),
+                            ("窗口 1920×1080","1920x1080"),("全屏","fullscreen")):
+                row=pygame.Rect(r.x+int(20*_hs),y,r.w-int(40*_hs),int(24*_hs))
+                if row.collidepoint(pygame.mouse.get_pos()):
+                    _rounded(screen,row,(58,66,104),radius=5)
+                _on=(pre=="fullscreen" and _view.fullscreen) or                     (pre!="fullscreen" and pre==_cur_preset and not _view.fullscreen)
+                screen.blit(_hf(12).render(lab,True,PAL["gold"] if _on else PAL["text"]),
+                            (row.x+int(8*_hs),y+int(2*_hs)))
+                _ui_rects.append((row,"win",pre))
+                y+=int(26*_hs)
+            y+=int(8*_hs)
             screen.blit(_hf(12).render("键位（点 [改键] 后按新键；ESC 取消）",
                         True,PAL["text_dim"]),(r.x+int(24*_hs),y))
             y+=int(26*_hs)
@@ -5496,8 +6105,19 @@ def run_gui(tps=1, max_ticks=None, seed=0, screenshot=None, start_tick=0, config
         if not ctx_menu: return
         r=_ctx_menu_rect()
         _rounded(screen,r,(23,25,42),radius=10,outline=(120,130,170),ow=1,alpha=235)
+        # agent-engine 桥：近旁 NPC 的持久灵魂记忆数（跨会话可见化）
+        _br=getattr(world,"engine_bridge",None)
+        _memline=""
+        if _br is not None and getattr(_br,"ok",False):
+            _near=None; _nd=1e9
+            for a in world.agents:
+                if not a.alive: continue
+                d=math.hypot(a.pos.x-player.fx,a.pos.y-player.fy)
+                if d<5 and d<_nd: _nd=d; _near=a
+            if _near is not None and _br.count(_near.aid)>0:
+                _memline=" · 它记得你们之间的 %d 件事"%_br.count(_near.aid)
         screen.blit(font_b.render("交互（F）",True,PAL["gold"]),(r.x+14,r.y+10))
-        screen.blit(font_s.render("数字键 / ↑↓回车 / 点击；ESC 关闭",
+        screen.blit(font_s.render("数字键 / ↑↓回车 / 点击；ESC 关闭%s"%_memline,
                     True,PAL["text_dim"]),(r.x+110,r.y+14))
         for i,(aid,lab,tgt) in enumerate(ctx_menu):
             yy=r.y+38+i*28
@@ -5664,7 +6284,8 @@ def run_gui(tps=1, max_ticks=None, seed=0, screenshot=None, start_tick=0, config
     def draw_panel_toggle():
         """右上角星标（🌟）：点它展开/收起玩家数据视窗（默认收起，不挡视野）。"""
         _screen_btns.clear()
-        b=pygame.Rect(WW-42,12,30,30)
+        _gear_w=int(max(80,WW*0.06))               # ⚙ 设置按钮宽（星标/FPS/时钟整体左移让位）
+        b=pygame.Rect(WW-_gear_w-54,12,30,30)
         if _star_glow_cache["surf"] is None or _star_glow_cache["wh"]!=(WW,WH):
             _g=pygame.Surface((64,64),pygame.SRCALPHA)   # 只画一个 r=17 圆，不再按整窗分配（每帧省约 8MB alloc，估算）
             pygame.draw.circle(_g,(255,210,90,58),(32,32),17)
@@ -5673,13 +6294,14 @@ def run_gui(tps=1, max_ticks=None, seed=0, screenshot=None, start_tick=0, config
         # FPS 仪表：恒显于星标下方——输入手感是否迟滞直接看这个数（60=满速，<30=机器/规模瓶颈）
         _fps_v=int(clock.get_fps())
         _fps_t=font_s.render("%d FPS"%_fps_v,True,(255,120,110) if _fps_v<30 else (150,168,200))
-        screen.blit(_fps_t,(WW-_fps_t.get_width()-14,48))
+        _fx=WW-int(max(80,WW*0.06))-54-_fps_t.get_width()
+        screen.blit(_fps_t,(_fx,48))
         # 世界时钟（统一口径 2026-11-29：1 游戏小时 = 2 现实小时，即 1 现实秒 = 0.5 游戏秒）
         _gsec=world._tick*(365*24*3600)//max(1,world.config.ticks_per_year)   # 游戏内经过的秒数
         _wday=_gsec//86400+1; _wr=_gsec%86400
         _clk_t=font_s.render("第%d天 %02d:%02d:%02d"%(_wday,_wr//3600,_wr//60%60,_wr%60),
             True,(150,168,200))
-        screen.blit(_clk_t,(WW-_clk_t.get_width()-14,68))
+        screen.blit(_clk_t,(WW-int(max(80,WW*0.06))-54-_clk_t.get_width(),68))
         cx,cy=b.center; pts=[]
         for i in range(10):
             ang=-math.pi/2+i*math.pi/5
@@ -5729,7 +6351,7 @@ def run_gui(tps=1, max_ticks=None, seed=0, screenshot=None, start_tick=0, config
         _mw=320; _mh=46+len(_items)*26
         _mx=(WW-_mw)//2; _my=max(20,(WH-_mh)//2)
         _rounded(screen,(_mx,_my,_mw,_mh),(20,24,40),radius=10,outline=(226,196,120),ow=1,alpha=246)
-        _ti=font_b.render("槽位 %d · 选择技能（不限位阶）"%((_skill_menu["slot"]+1)%10),True,PAL["gold"])
+        _ti=font_b.render("槽位 %d · 剑法全部可用 / 魔法按魔核阶解锁"%((_skill_menu["slot"]+1)%10),True,PAL["gold"])
         screen.blit(_ti,(_mx+14,_my+10))
         _skill_menu_rects.clear()
         for _j,(nm,sd) in enumerate(_items):
@@ -5741,9 +6363,12 @@ def run_gui(tps=1, max_ticks=None, seed=0, screenshot=None, start_tick=0, config
                 screen.blit(font_s.render("✕ 清空槽位",True,(235,120,110)),(_r.x+10,_yy+3))
             else:
                 _lc=(255,150,110) if sd["track"]=="sword" else (120,160,255)
-                _lab="%s  %s%d%s  威力%.0f  位阶%d"%(
-                    nm,"耗",sd["cost"],"精" if sd["cost_type"]=="energy" else "魔",
-                    sd["power"],sd["rank"])
+                if sd["track"]=="sword":
+                    _lab="%s  耗%d精  威力%.0f  %s"%(nm,sd["cost"],sd["power"],sd.get("kind",""))
+                else:
+                    _lab="%s  耗%d魔  威力%.0f  %s系%d阶·%s"%(
+                        nm,sd["cost"],sd["power"],sd.get("element") or "无",sd["rank"],
+                        sd.get("effect",""))
                 screen.blit(font_s.render(_lab,True,_lc),(_r.x+10,_yy+3))
             _skill_menu_rects.append((_j,nm,_r))
 
@@ -5826,16 +6451,20 @@ def run_gui(tps=1, max_ticks=None, seed=0, screenshot=None, start_tick=0, config
         if panel_open: draw_character_screen()
         draw_skill_menu()
         draw_goals_popup()                     # 任务列表大弹窗（J/TAB；模组浮层最后画）
+        if player.alive and player.hp<_prev_hp[0]-0.01:   # 受击红闪：HP 下降当帧全屏微红
+            _flash=_dim_surface(WW,WH,(150,20,20,46)); screen.blit(_flash,(0,0))
+        _prev_hp[0]=player.hp
         draw_story_menu()
         if with_tooltip and not panel_open: draw_tooltip()
         draw_help_dialog(); draw_context_menu()
+        draw_tutorial()
         if death_note is not None:             # 玩家死亡结算：暗场 + 死因 + 出路（Esc=旁观/F5=重开）
             # 注：GUI 1:1 时间下寿命路径不可达（约 26 亿 tick），此 UI 保留给未来战斗致死系统。
             _dd=_dim_surface(WW,WH,(20,4,8,190)); screen.blit(_dd,(0,0))
             _t1=load_cjk_font(34,display=True)
             _s1=_t1.render("生命归零",True,(255,120,110))
             screen.blit(_s1,((WW-_s1.get_width())//2,int(WH*0.40)))
-            _cause={"hp_overdraw":"寿命透支"}.get(
+            _cause={"hp_overdraw":"寿命透支","slain":"战死（被魔兽击杀）"}.get(
                 death_note,death_note)
             _t2=load_cjk_font(17)
             _s2=_t2.render("死因：%s"%_cause,True,(230,226,238))
@@ -5897,7 +6526,6 @@ def run_gui(tps=1, max_ticks=None, seed=0, screenshot=None, start_tick=0, config
                             _lab,_desc,_act=story_items[max(0,story_sel)]
                             _ok,_m=(story_mod.story_join(world,_act[1])
                                     if _act[0]=="join" else story_mod.story_decide(world,_act[1]))
-                            _quest_on("story_join" if _act[0]=="join" else "story_decide")
                             feed.append(("✓ " if _ok else "✗ ")+_m)
                             if _ok:
                                 spawn_fx(int(round(player.fx)),int(round(player.fy)),
@@ -6031,6 +6659,7 @@ def run_gui(tps=1, max_ticks=None, seed=0, screenshot=None, start_tick=0, config
                   and not help_dialog and ctx_menu is None):
                 _moved=_step_toward(player_move_target[0],player_move_target[1],_dt)
         if _moved>0.0:
+            tut_flags["move"]=True       # 新手引导：移动步骤判定
             player_walk_phase=(player_walk_phase+_moved*0.5)%1.0
             _running=(keys[pygame.K_LSHIFT] or keys[pygame.K_RSHIFT]) and (dx!=0 or dy!=0)
             _now_ms=pygame.time.get_ticks()   # 模块级毫秒时钟（Clock 无 get_ticks，误用即主循环首帧崩溃）
@@ -6233,9 +6862,14 @@ if __name__=="__main__":
     ap.add_argument("--world-size",type=int,default=None,help="地图边长（格）；1000 人建议 200")
     ap.add_argument("--resources",type=int,default=None,help="初始资源数（默认按人口配平，受 size²×16%% 上限约束）")
     ap.add_argument("--buildings",type=int,default=None,help="初始建筑数")
+    ap.add_argument("--persona-seed",metavar="PATH",default=None,
+        help="人设预设 JSON（tools/gen_llm_personas.py 产出）。按序覆盖初始居民；"
+             "不传则与既有纯随机路径逐字节一致")
     ap.add_argument("--tps",type=int,default=1,help="GUI 每秒 sim tick 数；1=1:1 现实流速（一秒等于一秒）")
-    ap.add_argument("--fullscreen",action="store_true",
-                    help="GUI 直接全屏启动（F11 / Alt+Enter 随时切换，ESC 退出全屏）")
+    ap.add_argument("--fullscreen",action="store_true",default=True,
+                    help="GUI 全屏启动（默认，F11 / Alt+Enter 随时切换，ESC 退出全屏）")
+    ap.add_argument("--windowed",action="store_true",
+                    help="窗口模式启动（覆盖默认全屏）")
     ap.add_argument("--window",metavar="WxH",default=None,
                     help="GUI 初始窗口尺寸，如 1600x900；默认按屏幕 92%% 取最大等比窗口")
     args=ap.parse_args()
@@ -6268,7 +6902,7 @@ if __name__=="__main__":
         if args.window: os.environ["SRDEMO_WINDOW"]=args.window
         run_gui(tps=args.tps,seed=args.seed,max_ticks=args.ticks,screenshot=args.screenshot,config=demo_cfg,
                 auto_story=args.auto_story,route=args.route or "magic",auto_birth=True,
-                map_shot=args.map_shot,
+                map_shot=args.map_shot,persona_seed=args.persona_seed,
                 start_tick=EraCalendar.get_era(args.era)["start_tick"] if args.era else 0)
         raise SystemExit(0)
     _print_demo_note(demo_cfg)
@@ -6278,8 +6912,9 @@ if __name__=="__main__":
                            start_tick=EraCalendar.get_era(args.era)["start_tick"] if args.era else 0)
     else:
         # 开局四屏全部在主窗内完成（单窗口状态机 2026-11-22）：纪元选择由 run_gui 承载
-        world=run_gui(tps=args.tps,seed=args.seed,config=demo_cfg,fullscreen=args.fullscreen,
-                      era=args.era,route=args.route)
+        world=run_gui(tps=args.tps,seed=args.seed,config=demo_cfg,
+                      fullscreen=args.fullscreen and not args.windowed,
+                      era=args.era,route=args.route,persona_seed=args.persona_seed)
     if args.metrics:
         print(json.dumps(world.get_simulation_metrics(),ensure_ascii=False,indent=2,default=str))
     if args.audit:

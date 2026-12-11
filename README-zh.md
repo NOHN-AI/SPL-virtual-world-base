@@ -361,6 +361,18 @@ Second-Reality/
 ├── compatibility_bridge.py      # 遗留世界"海关"：语义 / 物理 / 灵魂 校验
 ├── demo/
 │   └── virtual_world.py         # 社会仿真演示（规则层驱动；pygame GUI / 无头 / --audit）
+├── Enlil Continent/                   # 世界资产 + 共享脚本 + 仿真桥（2026-12-05 合并）
+│   ├── art/                     #   立绘源（character-art，37M）
+│   ├── assets-2d/               #   254 张切片（行走帧/立绘/建筑/道具，82M，3D 重建沿用）
+│   ├── assets-py/               #   Python 客户端运行时资产（原 demo/assets，34M；含 skill_fx/ 6 段技能特效视频，未接进客户端）
+│   ├── assets-src/              #   源素材（未入库，158M）
+│   ├── models-3d/               #   rig glb / fox / prop3d（原 generated-3d，138M）
+│   ├── previews/                #   vibe_images + ui_preview（31M）
+│   ├── data/creation.json       #   开局创角数据（纪元/性别/职阶/魔力特性）
+│   ├── godot-world/             #   3D 大世界客户端 P1 骨架（Godot 4.7，赛璐璐方向；含 shared/rank_mana.gd 拷贝）
+│   ├── shared/                  #   terrain.gd · rank_mana.gd · creation.gd · profile.gd · ground.gdshader（权威源）
+│   ├── tools-2d/                #   资产生产脚本（切片/换发色/音效/GIF，40M）
+│   └── bridge/bridge_server.py  #   Python 引擎 → Godot 的只读快照桥
 ├── smoke_test.py                # 账户与会话安全验证
 ├── expert_report.py             # 专家评审报告导出（审计器裁定 + 哈希锚点）
 ├── system/                      # 真实实现层（23 个模块）

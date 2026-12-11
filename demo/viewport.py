@@ -112,5 +112,10 @@ class Display(object):
                 return True
         return False
 
+    def set_window_size(self, w, h):
+        """窗口模式切档（RESIZABLE）：调用后 relayout() 会自适应。"""
+        self.fullscreen = False
+        self.screen = pygame.display.set_mode((int(w), int(h)), pygame.RESIZABLE)
+
     def present(self):
         pygame.display.flip()

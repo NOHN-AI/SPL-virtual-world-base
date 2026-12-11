@@ -8,7 +8,7 @@ HLD §3.4 的落地实现：目标不预设，由 (玩家状态, 世界状态, N
 动态生成。目标类型有限（8 种），目标参数（哪个 NPC、哪个区域、什么资源）
 完全由世界状态决定——这就是"无限分支"的实现方式。
 
-M1 入章纪律（与 demo/hongchenlei.py 同一标准）：每条机制必须同时具备
+M1 入章纪律（与 红尘泪/hongchenlei.py 同一标准）：每条机制必须同时具备
     statement  陈述（下文触发表）
     producer   执行点（GoalGenerator.check/update；以及为让目标"可完成"
                在 virtual_world.py 纯增量补上的 PlayerAgent.create_work
@@ -119,7 +119,18 @@ GOAL_TITLES_CN = {
     "aid_friend": "援助好友",
     "sparring_duel": "切磋一场",
     "element_resonance": "元素共鸣",
+    "npc_request_item": "居民恳求",
+    "npc_couple_home": "盼一处婚房",
+    "npc_grudge": "解开心结",
+    "npc_lonely": "孤独的居民",
+    "monster_threat": "魔兽威胁",
+    "npc_memory_echo": "故人重逢",
+    "sword_drill": "基础剑术熟练度",
 }
+
+# NPC 物资恳求的需求→物品映射（agent-engine 意愿外显：最匮乏需求决定要什么）
+REQUEST_ITEM_CN={"food":"食物","water":"水","wood":"木料","fruit":"水果",
+    "crystal":"魔晶","herb":"草药","stone":"石料","ore":"矿石"}
 
 
 def _min_need(agent) -> float:
@@ -139,6 +150,16 @@ class GoalConfig:
     create_trigger: float = 70.0         # 自我实现 >= 70 触发创造
     home_wealth: float = 200.0           # 财富 > 200 且无房 触发置业
     trade_min_wealth: float = 10.0       # 买得起最便宜的东西才触发交易目标
+    # —— NPC 发起类（agent-engine：需求/婚姻/对玩家的记忆外显为任务，2026-11-29）——
+    request_need: float = 25.0           # NPC 最低需求 < 25 → 向玩家恳求物资
+    lonely_belonging: float = 25.0       # 归属 < 25 = 孤独
+    lonely_target: float = 55.0          # 归属 > 55 = 不再孤独
+    grudge_belonging: float = 65.0       # 归属 > 65 = 记仇化解
+    grudge_window: int = 120             # 切磋败局多久之内会记仇（tick）
+    threat_radius: float = 8.0           # 魔兽距居民 < 8 = 威胁
+    couple_home_radius: float = 3.0      # 婚房须落在夫妇近旁
+    echo_min_memories: int = 2           # agent-engine 桥：灵魂记忆 ≥2 条才涌现"故人重逢"
+    echo_radius: float = 2.0             # 重逢判定：玩家走近（格）
     # —— 半径 ——
     social_radius: float = float(VISION)     # help_npc 视距（与 NPC 感知同口径）
     trade_radius: float = 3.0                # 交易对象近旁
@@ -149,12 +170,18 @@ class GoalConfig:
         "seek_sustenance": 20, "help_npc": 40, "relocate": 60,
         "complete_trade": 30, "build_home": 200, "create_work": 100,
         "handle_legacy": 40, "aid_friend": 40,
-        "sparring_duel": 300, "element_resonance": 999999})
+        "sparring_duel": 300, "element_resonance": 999999,
+        "npc_request_item": 60, "npc_couple_home": 400,
+        "npc_grudge": 120, "npc_lonely": 80, "monster_threat": 30,
+        "sword_drill": 60})
     deadlines: Dict[str, int] = field(default_factory=lambda: {
         "seek_sustenance": 150, "help_npc": 200, "relocate": 300,
         "complete_trade": 120, "build_home": 400, "create_work": 300,
         "handle_legacy": 200, "aid_friend": 200,
-        "sparring_duel": 240, "element_resonance": 600})
+        "sparring_duel": 240, "element_resonance": 600,
+        "npc_request_item": 200, "npc_couple_home": 600,
+        "npc_grudge": 300, "npc_lonely": 250, "monster_threat": 300,
+        "sword_drill": 400})
 
 
 @dataclass
@@ -200,12 +227,36 @@ class Goal:
         if self.gtype == "aid_friend":
             return "好友 %s 陷入需求危机（%d 次交往情分）" % (
                 c.get("friend_name"), c.get("bond_trades", 0))
+        if self.gtype == "npc_request_item":
+            return "%s 的%s跌到 %.0f——给它送去 %s（F 对话菜单赠予）" % (
+                c.get("npc_name"),
+                {"physiology": "生理需求", "safety": "安全需求", "belonging": "归属感",
+                 "esteem": "自尊", "self_actualization": "自我实现"}.get(c.get("need_key"), "需求"),
+                c.get("severity", 0), c.get("item_cn"))
+        if self.gtype == "npc_couple_home":
+            return "%s 与 %s 已成婚，近旁却没有一处遮风挡雨的房子——为他们建造（Q 建造模式）" % (
+                c.get("a_name"), c.get("b_name"))
+        if self.gtype == "npc_grudge":
+            return "%s 记恨那场用「%s」赢下它的切磋（伤 %d）——赠它一件礼物化解" % (
+                c.get("npc_name"), c.get("skill"), c.get("dmg", 0))
+        if self.gtype == "npc_lonely":
+            return "%s 的归属感只有 %.0f——去陪陪它（赠予/交谈都能让心暖起来）" % (
+                c.get("npc_name"), c.get("belonging", 0))
+        if self.gtype == "monster_threat":
+            return "魔兽（阶位 %d）逼近 %s 家园（%.1f 格）——在它伤到人之前击退" % (
+                c.get("stage", 1), c.get("victim_name"), c.get("dist", 0))
+        if self.gtype == "npc_memory_echo":
+            return "%s 还记得你们之间的 %d 件事（最近：%s）——去见见这位故人" % (
+                c.get("npc_name"), c.get("memories", 0), c.get("last", ""))
         if self.gtype == "sparring_duel":
             return "与 %s 切磋一场（%.1f 格外）——胜一场算数（R 键切磋）" % (
                 c.get("npc_name"), c.get("dist", 0))
         if self.gtype == "element_resonance":
             return "元素共鸣：以「元素」特性引动一场切磋胜利（法阶 %d，bug 级机缘）" % (
                 c.get("magic_rank", 0))
+        if self.gtype == "sword_drill":
+            return "用剑法施放 %d 次（当前熟练度 %.0f/100）——完成后熟练度 +%.0f" % (
+                c.get("need", 5), c.get("prof", 0), c.get("reward", 8.0))
         return self.gtype
 
     def to_dict(self) -> dict:
@@ -225,7 +276,9 @@ class GoalGenerator:
     # 固定触发顺序（确定性的一部分：同 tick 多目标可触发时，先来先得 gid）
     RULES = ("seek_sustenance", "help_npc", "relocate", "complete_trade",
              "build_home", "create_work", "handle_legacy", "aid_friend",
-             "sparring_duel", "element_resonance")
+             "sparring_duel", "element_resonance",
+             "npc_request_item", "npc_couple_home", "npc_grudge",
+             "npc_lonely", "monster_threat", "npc_memory_echo", "sword_drill")
 
     def __init__(self, player, world=None, config: Optional[GoalConfig] = None):
         self.player = player
@@ -390,6 +443,154 @@ class GoalGenerator:
                 "crisis_need": round(_min_need(a), 2)}
 
     # ---- 战斗 v1 触发（切磋 / 元素共鸣；零 RNG，判据全部可复算）----
+    def _trig_npc_request_item(self, world) -> Optional[dict]:
+        """NPC 物资恳求（agent→player）：最匮乏需求跌破恳求线、身上又没有
+        对应物资——它自己无法解决时才向玩家开口（agent-engine 意愿外显）。
+        事件乱序免疫：只认公开状态，第三方任意 tick 可重算。"""
+        best = None
+        for a in sorted(world.agents, key=lambda x: x.aid):
+            if not a.alive:
+                continue
+            _need_key = min(a.needs, key=lambda k: a.needs[k])
+            _mn = a.needs[_need_key]
+            if _mn >= self.config.request_need:
+                continue
+            _item = {"physiology": "food", "safety": "wood", "belonging": "fruit",
+                     "esteem": "crystal", "self_actualization": "herb"}.get(_need_key)
+            if _item is None or a.inventory.get(_item, 0) > 0:
+                continue                     # 手上已有 → 它自己能解决，不开口
+            k = (round(_mn, 4), a.aid)
+            if best is None or k < best[0]:
+                best = (k, a, _item, _need_key)
+        if best is None:
+            return None
+        a, item, nk = best[1], best[2], best[3]
+        return {"npc_aid": a.aid, "npc_name": a.name, "item": item,
+                "item_cn": REQUEST_ITEM_CN.get(item, item),
+                "need_key": nk, "severity": round(a.needs[nk], 1)}
+
+    def _trig_npc_couple_home(self, world) -> Optional[dict]:
+        """夫妇盼婚房（agent→agent→player）：已婚、双方均无居所、近旁又没有
+        任何建筑——婚礼已经办过，房子还没有着落。"""
+        best = None
+        for a in sorted(world.agents, key=lambda x: x.aid):
+            if not a.alive or not a.partner_id:
+                continue
+            b = world.find_agent(a.partner_id)
+            if b is None or not b.alive:
+                continue
+            if getattr(a, "home_pos", None) or getattr(b, "home_pos", None):
+                continue
+            _near = any(
+                math.hypot(bl["pos"][0] - a.pos.x, bl["pos"][1] - a.pos.y) <= self.config.couple_home_radius
+                or math.hypot(bl["pos"][0] - b.pos.x, bl["pos"][1] - b.pos.y) <= self.config.couple_home_radius
+                for bl in world.buildings)
+            if _near:
+                continue
+            k = (round(a.pos.x + a.pos.y, 4), a.aid)
+            if best is None or k < best[0]:
+                best = (k, a, b)
+        if best is None:
+            return None
+        a, b = best[1], best[2]
+        return {"a_aid": a.aid, "a_name": a.name, "b_name": b.name,
+                "pos": (a.pos.x, a.pos.y)}
+
+    def _trig_npc_grudge(self, world) -> Optional[dict]:
+        """解开心结（player↔agent 记忆外显）：玩家在切磋中赢过谁，谁就记得——
+        归属感未回升（未被礼物/社交化解）时，这段败局会变成一道心结。"""
+        best = None
+        for e in self._events_since(world, EventType.DUEL,
+                                    self.player.pid,
+                                    world._tick - self.config.grudge_window):
+            if not e.data.get("win"):
+                continue
+            a = world.find_agent(e.target)
+            if a is None or not a.alive:
+                continue
+            if a.needs.get("belonging", 100) > self.config.grudge_belonging:
+                continue                    # 关系尚好：胜败只是切磋
+            k = (-e.tick, a.aid)            # 最近的败局优先
+            if best is None or k < best[0]:
+                best = (k, a, e)
+        if best is None:
+            return None
+        a, e = best[1], best[2]
+        return {"npc_aid": a.aid, "npc_name": a.name,
+                "skill": e.data.get("skill"), "dmg": e.data.get("dmg", 0)}
+
+    def _trig_npc_lonely(self, world) -> Optional[dict]:
+        """孤独的居民（agent 内在意愿）：归属感跌到孤独线以下——
+        它需要的是陪伴，而不是钱。赠予/交谈/切磋都能让归属回升。"""
+        best = None
+        for a in sorted(world.agents, key=lambda x: x.aid):
+            if not a.alive:
+                continue
+            bl = a.needs.get("belonging", 100)
+            if bl >= self.config.lonely_belonging:
+                continue
+            k = (round(bl, 4), a.aid)
+            if best is None or k < best[0]:
+                best = (k, a)
+        if best is None:
+            return None
+        a = best[1]
+        return {"npc_aid": a.aid, "npc_name": a.name,
+                "belonging": round(a.needs.get("belonging", 100), 1)}
+
+    def _trig_monster_threat(self, world) -> Optional[dict]:
+        """魔兽威胁（agent 群体安全诉求）：魔兽逼近任意居民的家园——
+        居民的安全需求集体报警，请求玩家击退。完成判据：该魔兽不再存活。"""
+        best = None
+        for m in world.monsters:
+            if not m.alive:
+                continue
+            victim = None; _vd = 1e9
+            for a in sorted(world.agents, key=lambda x: x.aid):
+                if not a.alive:
+                    continue
+                d = math.hypot(a.pos.x - m.fx, a.pos.y - m.fy)
+                if d <= self.config.threat_radius and d < _vd:
+                    victim = a; _vd = d
+            if victim is None:
+                continue
+            k = (-_vd, m.aid)
+            if best is None or k < best[0]:
+                best = (k, m, victim, _vd)
+        if best is None:
+            return None
+        m, victim, _vd = best[1], best[2], best[3]
+        return {"monster_aid": m.aid, "victim_name": victim.name,
+                "stage": m.stage, "dist": round(_vd, 2)}
+
+    def _trig_npc_memory_echo(self, world) -> Optional[dict]:
+        """故人重逢（agent-engine 桥，2026-11-29 长链任务）：NPC 的持久灵魂里
+        沉淀着与玩家的跨会话记忆（SQLite+封存）——记忆足够多的旧识会"想起你"。
+        完成判据：玩家走到它身边（重逢）。每 NPC 每会话只重提一次。"""
+        br = getattr(world, "engine_bridge", None)
+        if br is None or not getattr(br, "ok", False):
+            return None
+        best = None
+        for a in sorted(world.agents, key=lambda x: x.aid):
+            if not a.alive or a.aid in getattr(self, "_echoed", set()):
+                continue
+            n = br.count(a.aid)
+            if n < self.config.echo_min_memories:
+                continue
+            k = (-n, a.aid)
+            if best is None or k < best[0]:
+                best = (k, a, n)
+        if best is None:
+            return None
+        a, n = best[1], best[2]
+        if not hasattr(self, "_echoed"):
+            self._echoed = set()
+        self._echoed.add(a.aid)
+        _last = br.recall(a.aid, limit=1)
+        _txt = (_last[-1].get("text", "") if _last else "")
+        return {"npc_aid": a.aid, "npc_name": a.name, "memories": n,
+                "last": _txt[:40]}
+
     def _trig_sparring_duel(self, world) -> Optional[dict]:
         """切磋目标：指定一名最近居民（距离→aid 字典序确定性），胜一场即成。"""
         px, py = self.player.fx, self.player.fy
@@ -421,6 +622,13 @@ class GoalGenerator:
                 "magic_rank": self.player.magic_rank}
 
     # 类级触发器注册表（类体内在函数定义之后构建）
+    def _trig_sword_drill(self, world) -> Optional[dict]:
+        """基础剑术熟练度：剑法无位阶，威力靠熟练度，练满 100 为止。"""
+        prof = float(getattr(self.player, "sword_prof", 0.0) or 0.0)
+        if prof >= 100.0:
+            return None
+        return {"prof": prof, "need": 5, "reward": 8.0}
+
     _TRIGGERS = {
         "seek_sustenance": _trig_seek_sustenance,
         "help_npc": _trig_help_npc,
@@ -432,6 +640,13 @@ class GoalGenerator:
         "aid_friend": _trig_aid_friend,
         "sparring_duel": _trig_sparring_duel,
         "element_resonance": _trig_element_resonance,
+        "npc_request_item": _trig_npc_request_item,
+        "npc_couple_home": _trig_npc_couple_home,
+        "npc_grudge": _trig_npc_grudge,
+        "npc_lonely": _trig_npc_lonely,
+        "monster_threat": _trig_monster_threat,
+        "npc_memory_echo": _trig_npc_memory_echo,
+        "sword_drill": _trig_sword_drill,
     }
 
     # ---------------- 生命周期 ----------------
@@ -528,6 +743,55 @@ class GoalGenerator:
                 return (GoalStatus.COMPLETED,
                         "好友 %s 需求已恢复（%.0f）" % (a.name, _min_need(a)))
             return None
+        if t == "npc_request_item":
+            a = world.find_agent(ctx.get("npc_aid"))
+            if a is None or not a.alive:
+                return (GoalStatus.FAILED, "恳求者已不在人世")
+            if a.inventory.get(ctx.get("item"), 0) > 0:
+                return (GoalStatus.COMPLETED,
+                        "%s 收到了%s" % (a.name, ctx.get("item_cn")))
+            return None
+        if t == "npc_couple_home":
+            a = world.find_agent(ctx.get("a_aid"))
+            if a is None or not a.alive:
+                return (GoalStatus.FAILED, "夫妇之一已离世")
+            b = world.find_agent(a.partner_id)
+            for bl in world.buildings:
+                if math.hypot(bl["pos"][0] - a.pos.x, bl["pos"][1] - a.pos.y) <= self.config.couple_home_radius                    or (b is not None and math.hypot(bl["pos"][0] - b.pos.x, bl["pos"][1] - b.pos.y) <= self.config.couple_home_radius):
+                    return (GoalStatus.COMPLETED,
+                            "婚房落成 @ %s（%s 与 %s 的家）" % (bl["pos"], ctx.get("a_name"), ctx.get("b_name")))
+            return None
+        if t == "npc_grudge":
+            a = world.find_agent(ctx.get("npc_aid"))
+            if a is None or not a.alive:
+                return (GoalStatus.FAILED, "记仇者已不在人世")
+            if a.needs.get("belonging", 0) > self.config.grudge_belonging:
+                return (GoalStatus.COMPLETED,
+                        "%s 的心结已解开（归属感 %.0f）" % (a.name, a.needs.get("belonging", 0)))
+            return None
+        if t == "npc_lonely":
+            a = world.find_agent(ctx.get("npc_aid"))
+            if a is None or not a.alive:
+                return (GoalStatus.FAILED, "孤独者已不在人世")
+            if a.needs.get("belonging", 0) > self.config.lonely_target:
+                return (GoalStatus.COMPLETED,
+                        "%s 不再孤独（归属感 %.0f）" % (a.name, a.needs.get("belonging", 0)))
+            return None
+        if t == "monster_threat":
+            for m in world.monsters:
+                if m.aid == ctx.get("monster_aid") and m.alive:
+                    return None            # 威胁仍在
+            return (GoalStatus.COMPLETED,
+                    "%s 家园周围的魔兽已被击退" % ctx.get("victim_name"))
+        if t == "npc_memory_echo":
+            a = world.find_agent(ctx.get("npc_aid"))
+            if a is None or not a.alive:
+                return (GoalStatus.FAILED, "故人已不在人世")
+            d = math.hypot(self.player.pos.x - a.pos.x, self.player.pos.y - a.pos.y)
+            if d <= self.config.echo_radius:
+                return (GoalStatus.COMPLETED,
+                        "与 %s 重逢（隔着世界它仍记得你）" % a.name)
+            return None
         if t == "sparring_duel":
             for e in self._events_since(world, EventType.DUEL,
                                         self.player.pid, g.created_tick):
@@ -543,6 +807,13 @@ class GoalGenerator:
                     return (GoalStatus.COMPLETED,
                             "元素共鸣达成（%s 引动 %s）" % (
                                 ctx.get("element"), e.data.get("skill")))
+            return None
+        if t == "sword_drill":
+            n = sum(1 for e in self._events_since(world, EventType.DUEL,
+                                                 self.player.pid, g.created_tick)
+                    if (e.data or {}).get("track") == "sword")
+            if n >= ctx.get("need", 5):
+                return (GoalStatus.COMPLETED, "已用剑法施放 %d 次" % n)
             return None
         return None
 
@@ -569,6 +840,14 @@ class GoalGenerator:
             g.status = st
             g.finished_tick = now
             g.fail_reason = reason
+            if st == GoalStatus.COMPLETED and g.gtype == "sword_drill":
+                # 奖励只写玩家运行时属性：PlayerAgent.to_dict() 是手写字典，不含 sword_prof，
+                # 故不进 state_hash（与 active_goals 同一豁免口径）。
+                _rw=float(g.context.get("reward",8.0))
+                _before=float(getattr(self.player,"sword_prof",0.0) or 0.0)
+                self.player.sword_prof=min(100.0,_before+_rw)
+                g.fail_reason="%s——基础剑术熟练度 %.0f → %.0f"%(
+                    reason,_before,self.player.sword_prof)
             self.history.append(g)
             self._cooldown_until[g.gtype] = now + self.config.cooldowns.get(g.gtype, 20)
             out.append(self._transition(g))
@@ -657,8 +936,9 @@ class GoalDrivenWorld(NohnWorld):
     再 step 目标层。目标层零 RNG 消耗、零账本写入 => 同 seed 世界轨迹
     与不挂载时逐字节一致（冒烟测试断言）。"""
 
-    def __init__(self, config=None, goal_config: Optional[GoalConfig] = None):
-        super().__init__(config)
+    def __init__(self, config=None, goal_config: Optional[GoalConfig] = None,
+                 persona_presets=None):
+        super().__init__(config, persona_presets=persona_presets)
         self.goal_config = goal_config
         self.goal_generator: Optional[GoalGenerator] = None
         self.last_goal_transitions: List[dict] = []

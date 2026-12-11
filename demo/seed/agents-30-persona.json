@@ -1,0 +1,3175 @@
+{
+ "generator": "tools/gen_llm_personas.py (deepseek-v4.1-flash-1017) + demo.persona 派生补全",
+ "count": 30,
+ "seed": 0,
+ "population": [
+  {
+   "aid": "A0000",
+   "name": "卡洛恩",
+   "age": 34,
+   "sex": "male",
+   "background": "守着父亲留下的铁匠铺打农具过活，心里压着那年给守备队打的刀断了刃的事。",
+   "traits": {
+    "openness": 0.42,
+    "conscientiousness": 0.81,
+    "extraversion": 0.38,
+    "agreeableness": 0.55,
+    "neuroticism": 0.44
+   },
+   "skills": {
+    "gathering": 0.3,
+    "crafting": 0.86,
+    "social": 0.4,
+    "trading": 0.45,
+    "learning": 0.38,
+    "creating": 0.52
+   },
+   "identity": [
+    {
+     "name": "铁匠",
+     "strength": 0.9,
+     "priority": 0.85,
+     "satisfaction": 0.62
+    }
+   ],
+   "goal": {
+    "name": "把手上的事做到最好",
+    "importance": 0.78,
+    "urgency": 0.55,
+    "difficulty": 0.5
+   },
+   "language_mode": "direct",
+   "style": {
+    "base_verbosity": 0.4,
+    "formality": 0.45,
+    "sarcasm_tendency": 0.3
+   },
+   "identity_role": "铁匠",
+   "values": {
+    "freedom": 0.483025,
+    "responsibility": 0.65,
+    "dignity": 0.7,
+    "intimacy": 0.567711,
+    "security": 0.718158,
+    "justice": 0.790159,
+    "loyalty": 0.761817,
+    "honesty": 0.784298,
+    "competence": 0.82,
+    "growth": 0.727147,
+    "creativity": 0.512833,
+    "legacy": 0.570672
+   },
+   "biases": {
+    "negativity_bias": 0.6,
+    "threat_vigilance": 0.571099,
+    "positivity_offset": 0.763881,
+    "confirmation_bias": 0.712938,
+    "hostile_attribution": 0.39191,
+    "benevolent_attribution": 0.557874,
+    "mood_congruent_memory": 0.682925,
+    "peak_end_rule": 0.666042,
+    "rosy_retrospection": 0.469118,
+    "self_serving_bias": 0.55,
+    "fundamental_attribution": 0.664814,
+    "in_group_bias": 0.746174,
+    "authority_bias": 0.871879,
+    "projection_bias": 0.609431
+   },
+   "world_beliefs": {
+    "trust_people": 0.45,
+    "relationship_stability": 0.819046,
+    "effort_pays_off": 0.75,
+    "authority_reliability": 0.732857,
+    "conflict_danger": 0.703197,
+    "ambiguity_intolerance": 0.578456,
+    "locus_of_control": 0.904783,
+    "openness_to_experience": 0.622547
+   },
+   "baseline_affect": {
+    "fluid.喜悦": 0.164,
+    "fluid.愤怒": 0.022,
+    "fluid.恐惧": 0.204,
+    "fluid.信任": 0.5475,
+    "fluid.疏离": 0.2575,
+    "fluid.张力": 0.260315,
+    "fluid.愧疚": 0.0,
+    "fluid.羞耻": 0.022,
+    "mood.愉悦": 0.5,
+    "mood.精力": 0.7,
+    "mood.紧张": 0.3,
+    "self_esteem": 0.45863,
+    "excitation": 0.342315,
+    "latent_pressure": 0.0,
+    "cognitive_dissonance": 0.0,
+    "memory_traces": 0.0
+   }
+  },
+  {
+   "aid": "A0001",
+   "name": "米拉薇",
+   "age": 27,
+   "sex": "female",
+   "background": "天不亮就去码头接鱼，在集市东角摆摊糊口，可她还欠着鱼行老板一笔说不清的账。",
+   "traits": {
+    "openness": 0.58,
+    "conscientiousness": 0.62,
+    "extraversion": 0.8,
+    "agreeableness": 0.6,
+    "neuroticism": 0.52
+   },
+   "skills": {
+    "gathering": 0.35,
+    "crafting": 0.2,
+    "social": 0.78,
+    "trading": 0.84,
+    "learning": 0.4,
+    "creating": 0.3
+   },
+   "identity": [
+    {
+     "name": "鱼贩",
+     "strength": 0.85,
+     "priority": 0.8,
+     "satisfaction": 0.55
+    },
+    {
+     "name": "长女",
+     "strength": 0.7,
+     "priority": 0.65,
+     "satisfaction": 0.4
+    }
+   ],
+   "goal": {
+    "name": "撑住这个摊子",
+    "importance": 0.75,
+    "urgency": 0.7,
+    "difficulty": 0.55
+   },
+   "language_mode": "intimate",
+   "style": {
+    "base_verbosity": 0.7,
+    "formality": 0.3,
+    "sarcasm_tendency": 0.4
+   },
+   "identity_role": "鱼贩",
+   "values": {
+    "freedom": 0.55,
+    "responsibility": 0.558574,
+    "dignity": 0.697999,
+    "intimacy": 0.758635,
+    "security": 0.72,
+    "justice": 0.826312,
+    "loyalty": 0.65,
+    "honesty": 0.740903,
+    "competence": 0.646912,
+    "growth": 0.538992,
+    "creativity": 0.64761,
+    "legacy": 0.869336
+   },
+   "biases": {
+    "negativity_bias": 0.712186,
+    "threat_vigilance": 0.723931,
+    "positivity_offset": 0.5,
+    "confirmation_bias": 0.699604,
+    "hostile_attribution": 0.390399,
+    "benevolent_attribution": 0.747284,
+    "mood_congruent_memory": 0.763241,
+    "peak_end_rule": 0.779393,
+    "rosy_retrospection": 0.544946,
+    "self_serving_bias": 0.553116,
+    "fundamental_attribution": 0.638373,
+    "in_group_bias": 0.6,
+    "authority_bias": 0.539692,
+    "projection_bias": 0.572762
+   },
+   "world_beliefs": {
+    "trust_people": 0.5,
+    "relationship_stability": 0.784679,
+    "effort_pays_off": 0.791293,
+    "authority_reliability": 0.795284,
+    "conflict_danger": 0.713386,
+    "ambiguity_intolerance": 0.721857,
+    "locus_of_control": 0.6,
+    "openness_to_experience": 0.698086
+   },
+   "baseline_affect": {
+    "fluid.喜悦": 0.29,
+    "fluid.愤怒": 0.026,
+    "fluid.恐惧": 0.232,
+    "fluid.信任": 0.57,
+    "fluid.疏离": 0.24,
+    "fluid.张力": 0.302713,
+    "fluid.愧疚": 0.0,
+    "fluid.羞耻": 0.026,
+    "mood.愉悦": 0.5,
+    "mood.精力": 0.7,
+    "mood.紧张": 0.3,
+    "self_esteem": 0.663427,
+    "excitation": 0.486713,
+    "latent_pressure": 0.0,
+    "cognitive_dissonance": 0.0,
+    "memory_traces": 0.0
+   }
+  },
+  {
+   "aid": "A0002",
+   "name": "索恩达",
+   "age": 52,
+   "sex": "male",
+   "background": "在南门站了半辈子岗，靠一份口粮养着瘫在床上的老婆，最怕夜里听见有人喊开城门。",
+   "traits": {
+    "openness": 0.3,
+    "conscientiousness": 0.75,
+    "extraversion": 0.32,
+    "agreeableness": 0.33,
+    "neuroticism": 0.66
+   },
+   "skills": {
+    "gathering": 0.25,
+    "crafting": 0.35,
+    "social": 0.42,
+    "trading": 0.25,
+    "learning": 0.3,
+    "creating": 0.2
+   },
+   "identity": [
+    {
+     "name": "城门守卫",
+     "strength": 0.88,
+     "priority": 0.9,
+     "satisfaction": 0.45
+    },
+    {
+     "name": "丈夫",
+     "strength": 0.7,
+     "priority": 0.75,
+     "satisfaction": 0.3
+    }
+   ],
+   "goal": {
+    "name": "求安稳",
+    "importance": 0.7,
+    "urgency": 0.6,
+    "difficulty": 0.45
+   },
+   "language_mode": "restrained",
+   "style": {
+    "base_verbosity": 0.25,
+    "formality": 0.65,
+    "sarcasm_tendency": 0.35
+   },
+   "identity_role": "城门守卫",
+   "values": {
+    "freedom": 0.40397,
+    "responsibility": 0.75,
+    "dignity": 0.713138,
+    "intimacy": 0.590841,
+    "security": 0.8,
+    "justice": 0.674486,
+    "loyalty": 0.6,
+    "honesty": 0.595342,
+    "competence": 0.730333,
+    "growth": 0.428654,
+    "creativity": 0.641912,
+    "legacy": 0.622761
+   },
+   "biases": {
+    "negativity_bias": 0.65,
+    "threat_vigilance": 0.78,
+    "positivity_offset": 0.564836,
+    "confirmation_bias": 0.680738,
+    "hostile_attribution": 0.584365,
+    "benevolent_attribution": 0.487134,
+    "mood_congruent_memory": 0.746212,
+    "peak_end_rule": 0.884698,
+    "rosy_retrospection": 0.666669,
+    "self_serving_bias": 0.578199,
+    "fundamental_attribution": 0.840147,
+    "in_group_bias": 0.598273,
+    "authority_bias": 0.510723,
+    "projection_bias": 0.552637
+   },
+   "world_beliefs": {
+    "trust_people": 0.58328,
+    "relationship_stability": 0.796049,
+    "effort_pays_off": 0.674406,
+    "authority_reliability": 0.6,
+    "conflict_danger": 0.8,
+    "ambiguity_intolerance": 0.877075,
+    "locus_of_control": 0.856911,
+    "openness_to_experience": 0.600222
+   },
+   "baseline_affect": {
+    "fluid.喜悦": 0.146,
+    "fluid.愤怒": 0.033,
+    "fluid.恐惧": 0.281,
+    "fluid.信任": 0.4485,
+    "fluid.疏离": 0.3345,
+    "fluid.张力": 0.337899,
+    "fluid.愧疚": 0.0,
+    "fluid.羞耻": 0.033,
+    "mood.愉悦": 0.5,
+    "mood.精力": 0.7,
+    "mood.紧张": 0.3,
+    "self_esteem": 0.457798,
+    "excitation": 0.335899,
+    "latent_pressure": 0.0,
+    "cognitive_dissonance": 0.0,
+    "memory_traces": 0.0
+   }
+  },
+  {
+   "aid": "A0003",
+   "name": "佩丽妲",
+   "age": 17,
+   "sex": "female",
+   "background": "在寺院偏房替人抄契书换饭钱，总怕抄错一个字，还偷偷在废纸上写诗不敢让人看见。",
+   "traits": {
+    "openness": 0.72,
+    "conscientiousness": 0.6,
+    "extraversion": 0.28,
+    "agreeableness": 0.55,
+    "neuroticism": 0.74
+   },
+   "skills": {
+    "gathering": 0.15,
+    "crafting": 0.3,
+    "social": 0.3,
+    "trading": 0.25,
+    "learning": 0.75,
+    "creating": 0.62
+   },
+   "identity": [
+    {
+     "name": "抄写学徒",
+     "strength": 0.8,
+     "priority": 0.7,
+     "satisfaction": 0.4
+    }
+   ],
+   "goal": {
+    "name": "成为想成为的人",
+    "importance": 0.7,
+    "urgency": 0.5,
+    "difficulty": 0.75
+   },
+   "language_mode": "evasive",
+   "style": {
+    "base_verbosity": 0.3,
+    "formality": 0.55,
+    "sarcasm_tendency": 0.2
+   },
+   "identity_role": "抄写学徒",
+   "values": {
+    "freedom": 0.538382,
+    "responsibility": 0.813096,
+    "dignity": 0.55,
+    "intimacy": 0.557775,
+    "security": 0.575492,
+    "justice": 0.525304,
+    "loyalty": 0.545651,
+    "honesty": 0.610495,
+    "competence": 0.622329,
+    "growth": 0.78,
+    "creativity": 0.7,
+    "legacy": 0.4963
+   },
+   "biases": {
+    "negativity_bias": 0.65,
+    "threat_vigilance": 0.716632,
+    "positivity_offset": 0.659988,
+    "confirmation_bias": 0.768834,
+    "hostile_attribution": 0.558551,
+    "benevolent_attribution": 0.569722,
+    "mood_congruent_memory": 0.699777,
+    "peak_end_rule": 0.756412,
+    "rosy_retrospection": 0.514586,
+    "self_serving_bias": 0.623358,
+    "fundamental_attribution": 0.872691,
+    "in_group_bias": 0.411968,
+    "authority_bias": 0.603834,
+    "projection_bias": 0.4
+   },
+   "world_beliefs": {
+    "trust_people": 0.626128,
+    "relationship_stability": 0.777872,
+    "effort_pays_off": 0.6,
+    "authority_reliability": 0.685491,
+    "conflict_danger": 0.844011,
+    "ambiguity_intolerance": 0.65,
+    "locus_of_control": 0.711767,
+    "openness_to_experience": 0.789174
+   },
+   "baseline_affect": {
+    "fluid.喜悦": 0.134,
+    "fluid.愤怒": 0.037,
+    "fluid.恐惧": 0.309,
+    "fluid.信任": 0.5475,
+    "fluid.疏离": 0.2575,
+    "fluid.张力": 0.367199,
+    "fluid.愧疚": 0.0,
+    "fluid.羞耻": 0.037,
+    "mood.愉悦": 0.5,
+    "mood.精力": 0.7,
+    "mood.紧张": 0.3,
+    "self_esteem": 0.452398,
+    "excitation": 0.329199,
+    "latent_pressure": 0.0,
+    "cognitive_dissonance": 0.0,
+    "memory_traces": 0.0
+   }
+  },
+  {
+   "aid": "A0004",
+   "name": "格罗姆",
+   "age": 41,
+   "sex": "male",
+   "background": "靠下套子捕野兔和剥皮卖毛过活，去年冬天他丢下同伴先跑了这件事谁也没提。",
+   "traits": {
+    "openness": 0.4,
+    "conscientiousness": 0.55,
+    "extraversion": 0.25,
+    "agreeableness": 0.42,
+    "neuroticism": 0.68
+   },
+   "skills": {
+    "gathering": 0.88,
+    "crafting": 0.5,
+    "social": 0.22,
+    "trading": 0.4,
+    "learning": 0.35,
+    "creating": 0.3
+   },
+   "identity": [
+    {
+     "name": "猎户",
+     "strength": 0.85,
+     "priority": 0.8,
+     "satisfaction": 0.5
+    }
+   ],
+   "goal": {
+    "name": "活下去",
+    "importance": 0.8,
+    "urgency": 0.65,
+    "difficulty": 0.55
+   },
+   "language_mode": "direct",
+   "style": {
+    "base_verbosity": 0.2,
+    "formality": 0.25,
+    "sarcasm_tendency": 0.45
+   },
+   "identity_role": "猎户",
+   "values": {
+    "freedom": 0.7,
+    "responsibility": 0.535135,
+    "dignity": 0.50176,
+    "intimacy": 0.706643,
+    "security": 0.65,
+    "justice": 0.656214,
+    "loyalty": 0.74264,
+    "honesty": 0.45,
+    "competence": 0.720542,
+    "growth": 0.703324,
+    "creativity": 0.543026,
+    "legacy": 0.515285
+   },
+   "biases": {
+    "negativity_bias": 0.7,
+    "threat_vigilance": 0.65,
+    "positivity_offset": 0.670214,
+    "confirmation_bias": 0.631791,
+    "hostile_attribution": 0.52328,
+    "benevolent_attribution": 0.467864,
+    "mood_congruent_memory": 0.745006,
+    "peak_end_rule": 0.861752,
+    "rosy_retrospection": 0.321175,
+    "self_serving_bias": 0.556393,
+    "fundamental_attribution": 0.836221,
+    "in_group_bias": 0.702256,
+    "authority_bias": 0.777475,
+    "projection_bias": 0.596761
+   },
+   "world_beliefs": {
+    "trust_people": 0.3,
+    "relationship_stability": 0.75877,
+    "effort_pays_off": 0.632315,
+    "authority_reliability": 0.532619,
+    "conflict_danger": 0.72,
+    "ambiguity_intolerance": 0.623398,
+    "locus_of_control": 0.84937,
+    "openness_to_experience": 0.603383
+   },
+   "baseline_affect": {
+    "fluid.喜悦": 0.125,
+    "fluid.愤怒": 0.034,
+    "fluid.恐惧": 0.288,
+    "fluid.信任": 0.489,
+    "fluid.疏离": 0.303,
+    "fluid.张力": 0.315451,
+    "fluid.愧疚": 0.0,
+    "fluid.羞耻": 0.034,
+    "mood.愉悦": 0.5,
+    "mood.精力": 0.7,
+    "mood.紧张": 0.3,
+    "self_esteem": 0.372902,
+    "excitation": 0.286451,
+    "latent_pressure": 0.0,
+    "cognitive_dissonance": 0.0,
+    "memory_traces": 0.0
+   }
+  },
+  {
+   "aid": "A0005",
+   "name": "伊瑟兰",
+   "age": 58,
+   "sex": "female",
+   "background": "替镇上人家接生、采草药换些米面，心里搁着上月那对母子没保住的事。",
+   "traits": {
+    "openness": 0.55,
+    "conscientiousness": 0.78,
+    "extraversion": 0.5,
+    "agreeableness": 0.72,
+    "neuroticism": 0.58
+   },
+   "skills": {
+    "gathering": 0.65,
+    "crafting": 0.45,
+    "social": 0.62,
+    "trading": 0.35,
+    "learning": 0.66,
+    "creating": 0.35
+   },
+   "identity": [
+    {
+     "name": "接生婆",
+     "strength": 0.9,
+     "priority": 0.85,
+     "satisfaction": 0.65
+    },
+    {
+     "name": "草药师",
+     "strength": 0.65,
+     "priority": 0.55,
+     "satisfaction": 0.5
+    }
+   ],
+   "goal": {
+    "name": "守护身边的人",
+    "importance": 0.8,
+    "urgency": 0.6,
+    "difficulty": 0.6
+   },
+   "language_mode": "restrained",
+   "style": {
+    "base_verbosity": 0.5,
+    "formality": 0.55,
+    "sarcasm_tendency": 0.15
+   },
+   "identity_role": "接生婆",
+   "values": {
+    "freedom": 0.492176,
+    "responsibility": 0.82,
+    "dignity": 0.782352,
+    "intimacy": 0.65,
+    "security": 0.475367,
+    "justice": 0.839308,
+    "loyalty": 0.751855,
+    "honesty": 0.78476,
+    "competence": 0.7,
+    "growth": 0.803751,
+    "creativity": 0.550849,
+    "legacy": 0.904133
+   },
+   "biases": {
+    "negativity_bias": 0.774579,
+    "threat_vigilance": 0.708734,
+    "positivity_offset": 0.739906,
+    "confirmation_bias": 0.666191,
+    "hostile_attribution": 0.276621,
+    "benevolent_attribution": 0.6,
+    "mood_congruent_memory": 0.55,
+    "peak_end_rule": 0.760041,
+    "rosy_retrospection": 0.541352,
+    "self_serving_bias": 0.576532,
+    "fundamental_attribution": 0.784859,
+    "in_group_bias": 0.505251,
+    "authority_bias": 0.822051,
+    "projection_bias": 0.451351
+   },
+   "world_beliefs": {
+    "trust_people": 0.770749,
+    "relationship_stability": 0.65,
+    "effort_pays_off": 0.6,
+    "authority_reliability": 0.767483,
+    "conflict_danger": 0.766535,
+    "ambiguity_intolerance": 0.440293,
+    "locus_of_control": 0.865907,
+    "openness_to_experience": 0.700267
+   },
+   "baseline_affect": {
+    "fluid.喜悦": 0.2,
+    "fluid.愤怒": 0.029,
+    "fluid.恐惧": 0.253,
+    "fluid.信任": 0.624,
+    "fluid.疏离": 0.198,
+    "fluid.张力": 0.321659,
+    "fluid.愧疚": 0.0,
+    "fluid.羞耻": 0.029,
+    "mood.愉悦": 0.5,
+    "mood.精力": 0.7,
+    "mood.紧张": 0.3,
+    "self_esteem": 0.545318,
+    "excitation": 0.397659,
+    "latent_pressure": 0.0,
+    "cognitive_dissonance": 0.0,
+    "memory_traces": 0.0
+   }
+  },
+  {
+   "aid": "A0006",
+   "name": "达维柯",
+   "age": 23,
+   "sex": "male",
+   "background": "在行会里替账房跑腿抄数，靠这点工钱攒聘礼，可他私改过一笔小额数目没人发现。",
+   "traits": {
+    "openness": 0.5,
+    "conscientiousness": 0.48,
+    "extraversion": 0.77,
+    "agreeableness": 0.62,
+    "neuroticism": 0.6
+   },
+   "skills": {
+    "gathering": 0.2,
+    "crafting": 0.25,
+    "social": 0.72,
+    "trading": 0.68,
+    "learning": 0.58,
+    "creating": 0.35
+   },
+   "identity": [
+    {
+     "name": "行会账房学徒",
+     "strength": 0.8,
+     "priority": 0.75,
+     "satisfaction": 0.45
+    },
+    {
+     "name": "未婚夫",
+     "strength": 0.55,
+     "priority": 0.5,
+     "satisfaction": 0.4
+    }
+   ],
+   "goal": {
+    "name": "证明自己",
+    "importance": 0.68,
+    "urgency": 0.55,
+    "difficulty": 0.5
+   },
+   "language_mode": "evasive",
+   "style": {
+    "base_verbosity": 0.72,
+    "formality": 0.48,
+    "sarcasm_tendency": 0.55
+   },
+   "identity_role": "行会账房学徒",
+   "values": {
+    "freedom": 0.573386,
+    "responsibility": 0.701505,
+    "dignity": 0.58,
+    "intimacy": 0.743487,
+    "security": 0.6,
+    "justice": 0.844311,
+    "loyalty": 0.76164,
+    "honesty": 0.685375,
+    "competence": 0.682133,
+    "growth": 0.65,
+    "creativity": 0.616008,
+    "legacy": 0.831391
+   },
+   "biases": {
+    "negativity_bias": 0.728166,
+    "threat_vigilance": 0.656519,
+    "positivity_offset": 0.821674,
+    "confirmation_bias": 0.714839,
+    "hostile_attribution": 0.521108,
+    "benevolent_attribution": 0.749293,
+    "mood_congruent_memory": 0.841137,
+    "peak_end_rule": 0.816593,
+    "rosy_retrospection": 0.41746,
+    "self_serving_bias": 0.7,
+    "fundamental_attribution": 0.776257,
+    "in_group_bias": 0.45,
+    "authority_bias": 0.63979,
+    "projection_bias": 0.675276
+   },
+   "world_beliefs": {
+    "trust_people": 0.55,
+    "relationship_stability": 0.565432,
+    "effort_pays_off": 0.55,
+    "authority_reliability": 0.514024,
+    "conflict_danger": 0.75541,
+    "ambiguity_intolerance": 0.610462,
+    "locus_of_control": 0.71973,
+    "openness_to_experience": 0.646321
+   },
+   "baseline_affect": {
+    "fluid.喜悦": 0.281,
+    "fluid.愤怒": 0.03,
+    "fluid.恐惧": 0.26,
+    "fluid.信任": 0.579,
+    "fluid.疏离": 0.233,
+    "fluid.张力": 0.325233,
+    "fluid.愧疚": 0.0,
+    "fluid.羞耻": 0.03,
+    "mood.愉悦": 0.5,
+    "mood.精力": 0.7,
+    "mood.紧张": 0.3,
+    "self_esteem": 0.648466,
+    "excitation": 0.476233,
+    "latent_pressure": 0.0,
+    "cognitive_dissonance": 0.0,
+    "memory_traces": 0.0
+   }
+  },
+  {
+   "aid": "A0007",
+   "name": "蕾恩缇",
+   "age": 35,
+   "sex": "female",
+   "background": "在家踩织机替布行交货，一边看住两个半大孩子，最愁的是小儿子明年送去哪儿学手艺。",
+   "traits": {
+    "openness": 0.38,
+    "conscientiousness": 0.8,
+    "extraversion": 0.45,
+    "agreeableness": 0.68,
+    "neuroticism": 0.73
+   },
+   "skills": {
+    "gathering": 0.2,
+    "crafting": 0.78,
+    "social": 0.5,
+    "trading": 0.42,
+    "learning": 0.35,
+    "creating": 0.48
+   },
+   "identity": [
+    {
+     "name": "织工",
+     "strength": 0.82,
+     "priority": 0.8,
+     "satisfaction": 0.55
+    },
+    {
+     "name": "母亲",
+     "strength": 0.85,
+     "priority": 0.88,
+     "satisfaction": 0.6
+    }
+   ],
+   "goal": {
+    "name": "守护身边的人",
+    "importance": 0.82,
+    "urgency": 0.7,
+    "difficulty": 0.55
+   },
+   "language_mode": "intimate",
+   "style": {
+    "base_verbosity": 0.55,
+    "formality": 0.35,
+    "sarcasm_tendency": 0.25
+   },
+   "identity_role": "织工",
+   "values": {
+    "freedom": 0.654142,
+    "responsibility": 0.85,
+    "dignity": 0.664435,
+    "intimacy": 0.75,
+    "security": 0.6,
+    "justice": 0.730401,
+    "loyalty": 0.7171,
+    "honesty": 0.613811,
+    "competence": 0.814168,
+    "growth": 0.690811,
+    "creativity": 0.730558,
+    "legacy": 0.681751
+   },
+   "biases": {
+    "negativity_bias": 0.58,
+    "threat_vigilance": 0.781813,
+    "positivity_offset": 0.672762,
+    "confirmation_bias": 0.758045,
+    "hostile_attribution": 0.414254,
+    "benevolent_attribution": 0.707516,
+    "mood_congruent_memory": 0.789492,
+    "peak_end_rule": 0.754077,
+    "rosy_retrospection": 0.509359,
+    "self_serving_bias": 0.749249,
+    "fundamental_attribution": 0.673809,
+    "in_group_bias": 0.65,
+    "authority_bias": 0.60225,
+    "projection_bias": 0.521563
+   },
+   "world_beliefs": {
+    "trust_people": 0.706209,
+    "relationship_stability": 0.62,
+    "effort_pays_off": 0.7,
+    "authority_reliability": 0.881934,
+    "conflict_danger": 0.752205,
+    "ambiguity_intolerance": 0.665576,
+    "locus_of_control": 0.767645,
+    "openness_to_experience": 0.619501
+   },
+   "baseline_affect": {
+    "fluid.喜悦": 0.185,
+    "fluid.愤怒": 0.0365,
+    "fluid.恐惧": 0.3055,
+    "fluid.信任": 0.606,
+    "fluid.疏离": 0.212,
+    "fluid.张力": 0.319015,
+    "fluid.愧疚": 0.0,
+    "fluid.羞耻": 0.0365,
+    "mood.愉悦": 0.5,
+    "mood.精力": 0.7,
+    "mood.紧张": 0.3,
+    "self_esteem": 0.430029,
+    "excitation": 0.335015,
+    "latent_pressure": 0.0,
+    "cognitive_dissonance": 0.0,
+    "memory_traces": 0.0
+   }
+  },
+  {
+   "aid": "A0008",
+   "name": "奥托班",
+   "age": 46,
+   "sex": "male",
+   "background": "带着两个徒弟给人砌墙凿碑糊口，心里憋着去年被行会压价、白干了一整段墙的事。",
+   "traits": {
+    "openness": 0.35,
+    "conscientiousness": 0.82,
+    "extraversion": 0.4,
+    "agreeableness": 0.28,
+    "neuroticism": 0.62
+   },
+   "skills": {
+    "gathering": 0.3,
+    "crafting": 0.88,
+    "social": 0.35,
+    "trading": 0.4,
+    "learning": 0.42,
+    "creating": 0.58
+   },
+   "identity": [
+    {
+     "name": "石匠",
+     "strength": 0.9,
+     "priority": 0.85,
+     "satisfaction": 0.55
+    },
+    {
+     "name": "师父",
+     "strength": 0.7,
+     "priority": 0.65,
+     "satisfaction": 0.5
+    }
+   ],
+   "goal": {
+    "name": "被尊重",
+    "importance": 0.78,
+    "urgency": 0.6,
+    "difficulty": 0.6
+   },
+   "language_mode": "direct",
+   "style": {
+    "base_verbosity": 0.35,
+    "formality": 0.4,
+    "sarcasm_tendency": 0.62
+   },
+   "identity_role": "石匠",
+   "values": {
+    "freedom": 0.690533,
+    "responsibility": 0.911478,
+    "dignity": 0.85,
+    "intimacy": 0.62264,
+    "security": 0.730106,
+    "justice": 0.65,
+    "loyalty": 0.81699,
+    "honesty": 0.504161,
+    "competence": 0.78,
+    "growth": 0.70929,
+    "creativity": 0.462475,
+    "legacy": 0.472495
+   },
+   "biases": {
+    "negativity_bias": 0.6,
+    "threat_vigilance": 0.652739,
+    "positivity_offset": 0.686256,
+    "confirmation_bias": 0.75019,
+    "hostile_attribution": 0.68,
+    "benevolent_attribution": 0.43307,
+    "mood_congruent_memory": 0.858805,
+    "peak_end_rule": 0.764657,
+    "rosy_retrospection": 0.470826,
+    "self_serving_bias": 0.719338,
+    "fundamental_attribution": 0.649622,
+    "in_group_bias": 0.628108,
+    "authority_bias": 0.542935,
+    "projection_bias": 0.594132
+   },
+   "world_beliefs": {
+    "trust_people": 0.611329,
+    "relationship_stability": 0.822323,
+    "effort_pays_off": 0.6,
+    "authority_reliability": 0.3,
+    "conflict_danger": 0.699129,
+    "ambiguity_intolerance": 0.691098,
+    "locus_of_control": 0.836935,
+    "openness_to_experience": 0.584119
+   },
+   "baseline_affect": {
+    "fluid.喜悦": 0.17,
+    "fluid.愤怒": 0.031,
+    "fluid.恐惧": 0.267,
+    "fluid.信任": 0.426,
+    "fluid.疏离": 0.352,
+    "fluid.张力": 0.302547,
+    "fluid.愧疚": 0.0,
+    "fluid.羞耻": 0.031,
+    "mood.愉悦": 0.5,
+    "mood.精力": 0.7,
+    "mood.紧张": 0.3,
+    "self_esteem": 0.443095,
+    "excitation": 0.336547,
+    "latent_pressure": 0.0,
+    "cognitive_dissonance": 0.0,
+    "memory_traces": 0.0
+   }
+  },
+  {
+   "aid": "A0009",
+   "name": "娜丝佳",
+   "age": 17,
+   "sex": "female",
+   "background": "在渡鸦酒馆端盘收碗、听客人吹牛换几个铜板，可她偷藏酒钱的事迟早要被老板点出来。",
+   "traits": {
+    "openness": 0.65,
+    "conscientiousness": 0.42,
+    "extraversion": 0.88,
+    "agreeableness": 0.58,
+    "neuroticism": 0.55
+   },
+   "skills": {
+    "gathering": 0.2,
+    "crafting": 0.25,
+    "social": 0.85,
+    "trading": 0.55,
+    "learning": 0.32,
+    "creating": 0.45
+   },
+   "identity": [
+    {
+     "name": "酒馆女侍",
+     "strength": 0.85,
+     "priority": 0.8,
+     "satisfaction": 0.5
+    },
+    {
+     "name": "姐姐",
+     "strength": 0.5,
+     "priority": 0.55,
+     "satisfaction": 0.35
+    }
+   ],
+   "goal": {
+    "name": "走得更远",
+    "importance": 0.62,
+    "urgency": 0.45,
+    "difficulty": 0.7
+   },
+   "language_mode": "direct",
+   "style": {
+    "base_verbosity": 0.8,
+    "formality": 0.2,
+    "sarcasm_tendency": 0.7
+   },
+   "identity_role": "酒馆女侍",
+   "values": {
+    "freedom": 0.75,
+    "responsibility": 0.718298,
+    "dignity": 0.558125,
+    "intimacy": 0.6,
+    "security": 0.482207,
+    "justice": 0.601652,
+    "loyalty": 0.478839,
+    "honesty": 0.790015,
+    "competence": 0.604996,
+    "growth": 0.55,
+    "creativity": 0.859619,
+    "legacy": 0.522556
+   },
+   "biases": {
+    "negativity_bias": 0.755894,
+    "threat_vigilance": 0.63033,
+    "positivity_offset": 0.62,
+    "confirmation_bias": 0.709031,
+    "hostile_attribution": 0.580126,
+    "benevolent_attribution": 0.563568,
+    "mood_congruent_memory": 0.695377,
+    "peak_end_rule": 0.84416,
+    "rosy_retrospection": 0.635502,
+    "self_serving_bias": 0.55,
+    "fundamental_attribution": 0.769577,
+    "in_group_bias": 0.451795,
+    "authority_bias": 0.702341,
+    "projection_bias": 0.653305
+   },
+   "world_beliefs": {
+    "trust_people": 0.6,
+    "relationship_stability": 0.6755,
+    "effort_pays_off": 0.674643,
+    "authority_reliability": 0.588371,
+    "conflict_danger": 0.748728,
+    "ambiguity_intolerance": 0.639828,
+    "locus_of_control": 0.55,
+    "openness_to_experience": 0.75282
+   },
+   "baseline_affect": {
+    "fluid.喜悦": 0.314,
+    "fluid.愤怒": 0.0275,
+    "fluid.恐惧": 0.2425,
+    "fluid.信任": 0.561,
+    "fluid.疏离": 0.247,
+    "fluid.张力": 0.287851,
+    "fluid.愧疚": 0.0,
+    "fluid.羞耻": 0.0275,
+    "mood.愉悦": 0.5,
+    "mood.精力": 0.7,
+    "mood.紧张": 0.3,
+    "self_esteem": 0.647703,
+    "excitation": 0.486851,
+    "latent_pressure": 0.0,
+    "cognitive_dissonance": 0.0,
+    "memory_traces": 0.0
+   }
+  },
+  {
+   "aid": "A0010",
+   "name": "昆德尔",
+   "age": 60,
+   "sex": "male",
+   "background": "赶着镇上共有的二十来只羊在山坡上过活，心里搁着儿子撂下羊群去了城里再没捎信。",
+   "traits": {
+    "openness": 0.32,
+    "conscientiousness": 0.7,
+    "extraversion": 0.3,
+    "agreeableness": 0.65,
+    "neuroticism": 0.6
+   },
+   "skills": {
+    "gathering": 0.72,
+    "crafting": 0.4,
+    "social": 0.32,
+    "trading": 0.38,
+    "learning": 0.25,
+    "creating": 0.28
+   },
+   "identity": [
+    {
+     "name": "牧羊人",
+     "strength": 0.88,
+     "priority": 0.85,
+     "satisfaction": 0.55
+    },
+    {
+     "name": "父亲",
+     "strength": 0.6,
+     "priority": 0.55,
+     "satisfaction": 0.3
+    }
+   ],
+   "goal": {
+    "name": "求安稳",
+    "importance": 0.72,
+    "urgency": 0.5,
+    "difficulty": 0.4
+   },
+   "language_mode": "restrained",
+   "style": {
+    "base_verbosity": 0.35,
+    "formality": 0.4,
+    "sarcasm_tendency": 0.3
+   },
+   "identity_role": "牧羊人",
+   "values": {
+    "freedom": 0.55,
+    "responsibility": 0.632631,
+    "dignity": 0.778887,
+    "intimacy": 0.569005,
+    "security": 0.7,
+    "justice": 0.593142,
+    "loyalty": 0.68,
+    "honesty": 0.605343,
+    "competence": 0.656306,
+    "growth": 0.581371,
+    "creativity": 0.671478,
+    "legacy": 0.841997
+   },
+   "biases": {
+    "negativity_bias": 0.805981,
+    "threat_vigilance": 0.666265,
+    "positivity_offset": 0.56521,
+    "confirmation_bias": 0.68032,
+    "hostile_attribution": 0.354315,
+    "benevolent_attribution": 0.611685,
+    "mood_congruent_memory": 0.55,
+    "peak_end_rule": 0.690125,
+    "rosy_retrospection": 0.65,
+    "self_serving_bias": 0.853216,
+    "fundamental_attribution": 0.684531,
+    "in_group_bias": 0.762245,
+    "authority_bias": 0.77004,
+    "projection_bias": 0.722094
+   },
+   "world_beliefs": {
+    "trust_people": 0.5,
+    "relationship_stability": 0.55,
+    "effort_pays_off": 0.75393,
+    "authority_reliability": 0.829632,
+    "conflict_danger": 0.77118,
+    "ambiguity_intolerance": 0.613943,
+    "locus_of_control": 0.850717,
+    "openness_to_experience": 0.598307
+   },
+   "baseline_affect": {
+    "fluid.喜悦": 0.14,
+    "fluid.愤怒": 0.03,
+    "fluid.恐惧": 0.26,
+    "fluid.信任": 0.5925,
+    "fluid.疏离": 0.2225,
+    "fluid.张力": 0.322908,
+    "fluid.愧疚": 0.0,
+    "fluid.羞耻": 0.03,
+    "mood.愉悦": 0.5,
+    "mood.精力": 0.7,
+    "mood.紧张": 0.3,
+    "self_esteem": 0.455815,
+    "excitation": 0.332908,
+    "latent_pressure": 0.0,
+    "cognitive_dissonance": 0.0,
+    "memory_traces": 0.0
+   }
+  },
+  {
+   "aid": "A0011",
+   "name": "薇洛缇",
+   "age": 31,
+   "sex": "female",
+   "background": "在后巷鞣皮子卖皮带和护腕，靠这门臭手艺独自养家，可她恨着隔壁皮匠抢走老主顾。",
+   "traits": {
+    "openness": 0.3,
+    "conscientiousness": 0.72,
+    "extraversion": 0.42,
+    "agreeableness": 0.31,
+    "neuroticism": 0.66
+   },
+   "skills": {
+    "gathering": 0.28,
+    "crafting": 0.82,
+    "social": 0.3,
+    "trading": 0.58,
+    "learning": 0.3,
+    "creating": 0.4
+   },
+   "identity": [
+    {
+     "name": "制革匠",
+     "strength": 0.88,
+     "priority": 0.82,
+     "satisfaction": 0.45
+    },
+    {
+     "name": "母亲",
+     "strength": 0.55,
+     "priority": 0.6,
+     "satisfaction": 0.35
+    }
+   ],
+   "goal": {
+    "name": "抢回老主顾",
+    "importance": 0.7,
+    "urgency": 0.65,
+    "difficulty": 0.55
+   },
+   "language_mode": "confrontational",
+   "style": {
+    "base_verbosity": 0.5,
+    "formality": 0.25,
+    "sarcasm_tendency": 0.72
+   },
+   "identity_role": "制革匠",
+   "values": {
+    "freedom": 0.471147,
+    "responsibility": 0.866232,
+    "dignity": 0.72,
+    "intimacy": 0.430189,
+    "security": 0.6,
+    "justice": 0.587893,
+    "loyalty": 0.741862,
+    "honesty": 0.75323,
+    "competence": 0.68,
+    "growth": 0.509639,
+    "creativity": 0.622529,
+    "legacy": 0.542968
+   },
+   "biases": {
+    "negativity_bias": 0.797498,
+    "threat_vigilance": 0.783468,
+    "positivity_offset": 0.67453,
+    "confirmation_bias": 0.796909,
+    "hostile_attribution": 0.75,
+    "benevolent_attribution": 0.632477,
+    "mood_congruent_memory": 0.853442,
+    "peak_end_rule": 0.872762,
+    "rosy_retrospection": 0.334117,
+    "self_serving_bias": 0.889225,
+    "fundamental_attribution": 0.771823,
+    "in_group_bias": 0.5,
+    "authority_bias": 0.50371,
+    "projection_bias": 0.752199
+   },
+   "world_beliefs": {
+    "trust_people": 0.3,
+    "relationship_stability": 0.734095,
+    "effort_pays_off": 0.648216,
+    "authority_reliability": 0.832144,
+    "conflict_danger": 0.6,
+    "ambiguity_intolerance": 0.738407,
+    "locus_of_control": 0.900793,
+    "openness_to_experience": 0.506604
+   },
+   "baseline_affect": {
+    "fluid.喜悦": 0.176,
+    "fluid.愤怒": 0.033,
+    "fluid.恐惧": 0.281,
+    "fluid.信任": 0.4395,
+    "fluid.疏离": 0.3415,
+    "fluid.张力": 0.332451,
+    "fluid.愧疚": 0.0,
+    "fluid.羞耻": 0.033,
+    "mood.愉悦": 0.5,
+    "mood.精力": 0.7,
+    "mood.紧张": 0.3,
+    "self_esteem": 0.486901,
+    "excitation": 0.360451,
+    "latent_pressure": 0.0,
+    "cognitive_dissonance": 0.0,
+    "memory_traces": 0.0
+   }
+  },
+  {
+   "aid": "A0012",
+   "name": "泰伦佐",
+   "age": 29,
+   "sex": "male",
+   "background": "跟着商队走盐路赚刀口钱，夜里总睡不实，去年那场劫道他扔下驮马先跑的事没人知道。",
+   "traits": {
+    "openness": 0.45,
+    "conscientiousness": 0.52,
+    "extraversion": 0.55,
+    "agreeableness": 0.34,
+    "neuroticism": 0.8
+   },
+   "skills": {
+    "gathering": 0.4,
+    "crafting": 0.42,
+    "social": 0.5,
+    "trading": 0.45,
+    "learning": 0.3,
+    "creating": 0.22
+   },
+   "identity": [
+    {
+     "name": "商队护卫",
+     "strength": 0.85,
+     "priority": 0.8,
+     "satisfaction": 0.4
+    }
+   ],
+   "goal": {
+    "name": "活下去",
+    "importance": 0.82,
+    "urgency": 0.75,
+    "difficulty": 0.6
+   },
+   "language_mode": "confrontational",
+   "style": {
+    "base_verbosity": 0.45,
+    "formality": 0.3,
+    "sarcasm_tendency": 0.6
+   },
+   "identity_role": "商队护卫",
+   "values": {
+    "freedom": 0.5,
+    "responsibility": 0.679445,
+    "dignity": 0.462465,
+    "intimacy": 0.72361,
+    "security": 0.78,
+    "justice": 0.499945,
+    "loyalty": 0.55,
+    "honesty": 0.6566,
+    "competence": 0.604804,
+    "growth": 0.755405,
+    "creativity": 0.537173,
+    "legacy": 0.453971
+   },
+   "biases": {
+    "negativity_bias": 0.7,
+    "threat_vigilance": 0.85,
+    "positivity_offset": 0.812922,
+    "confirmation_bias": 0.839278,
+    "hostile_attribution": 0.532571,
+    "benevolent_attribution": 0.60477,
+    "mood_congruent_memory": 0.790902,
+    "peak_end_rule": 0.698403,
+    "rosy_retrospection": 0.504489,
+    "self_serving_bias": 0.674866,
+    "fundamental_attribution": 0.881266,
+    "in_group_bias": 0.505763,
+    "authority_bias": 0.422495,
+    "projection_bias": 0.567025
+   },
+   "world_beliefs": {
+    "trust_people": 0.25,
+    "relationship_stability": 0.64721,
+    "effort_pays_off": 0.549893,
+    "authority_reliability": 0.570605,
+    "conflict_danger": 0.85,
+    "ambiguity_intolerance": 0.796607,
+    "locus_of_control": 0.686627,
+    "openness_to_experience": 0.590615
+   },
+   "baseline_affect": {
+    "fluid.喜悦": 0.215,
+    "fluid.愤怒": 0.04,
+    "fluid.恐惧": 0.33,
+    "fluid.信任": 0.453,
+    "fluid.疏离": 0.331,
+    "fluid.张力": 0.366298,
+    "fluid.愧疚": 0.0,
+    "fluid.羞耻": 0.04,
+    "mood.愉悦": 0.5,
+    "mood.精力": 0.7,
+    "mood.紧张": 0.3,
+    "self_esteem": 0.522597,
+    "excitation": 0.391298,
+    "latent_pressure": 0.0,
+    "cognitive_dissonance": 0.0,
+    "memory_traces": 0.0
+   }
+  },
+  {
+   "aid": "A0013",
+   "name": "布琳珂",
+   "age": 16,
+   "sex": "female",
+   "background": "天没亮就到面包房揉面、送面包，挣的钱大半交给家里，可她偷偷攒着几个铜板想买双新鞋。",
+   "traits": {
+    "openness": 0.52,
+    "conscientiousness": 0.75,
+    "extraversion": 0.78,
+    "agreeableness": 0.7,
+    "neuroticism": 0.5
+   },
+   "skills": {
+    "gathering": 0.25,
+    "crafting": 0.65,
+    "social": 0.68,
+    "trading": 0.48,
+    "learning": 0.35,
+    "creating": 0.5
+   },
+   "identity": [
+    {
+     "name": "面包学徒",
+     "strength": 0.85,
+     "priority": 0.8,
+     "satisfaction": 0.55
+    },
+    {
+     "name": "女儿",
+     "strength": 0.6,
+     "priority": 0.65,
+     "satisfaction": 0.45
+    }
+   ],
+   "goal": {
+    "name": "被接纳",
+    "importance": 0.6,
+    "urgency": 0.4,
+    "difficulty": 0.45
+   },
+   "language_mode": "intimate",
+   "style": {
+    "base_verbosity": 0.65,
+    "formality": 0.35,
+    "sarcasm_tendency": 0.2
+   },
+   "identity_role": "面包学徒",
+   "values": {
+    "freedom": 0.589678,
+    "responsibility": 0.828689,
+    "dignity": 0.751401,
+    "intimacy": 0.72,
+    "security": 0.55,
+    "justice": 0.642645,
+    "loyalty": 0.635323,
+    "honesty": 0.803154,
+    "competence": 0.848984,
+    "growth": 0.58,
+    "creativity": 0.59891,
+    "legacy": 0.803085
+   },
+   "biases": {
+    "negativity_bias": 0.750509,
+    "threat_vigilance": 0.669458,
+    "positivity_offset": 0.58,
+    "confirmation_bias": 0.656901,
+    "hostile_attribution": 0.491654,
+    "benevolent_attribution": 0.671443,
+    "mood_congruent_memory": 0.593407,
+    "peak_end_rule": 0.692964,
+    "rosy_retrospection": 0.575838,
+    "self_serving_bias": 0.783452,
+    "fundamental_attribution": 0.611686,
+    "in_group_bias": 0.55,
+    "authority_bias": 0.742309,
+    "projection_bias": 0.483589
+   },
+   "world_beliefs": {
+    "trust_people": 0.65,
+    "relationship_stability": 0.79508,
+    "effort_pays_off": 0.72,
+    "authority_reliability": 0.766089,
+    "conflict_danger": 0.718763,
+    "ambiguity_intolerance": 0.600151,
+    "locus_of_control": 0.932603,
+    "openness_to_experience": 0.645824
+   },
+   "baseline_affect": {
+    "fluid.喜悦": 0.284,
+    "fluid.愤怒": 0.025,
+    "fluid.恐惧": 0.225,
+    "fluid.信任": 0.615,
+    "fluid.疏离": 0.205,
+    "fluid.张力": 0.254008,
+    "fluid.愧疚": 0.0,
+    "fluid.羞耻": 0.025,
+    "mood.愉悦": 0.5,
+    "mood.精力": 0.7,
+    "mood.紧张": 0.3,
+    "self_esteem": 0.570015,
+    "excitation": 0.438008,
+    "latent_pressure": 0.0,
+    "cognitive_dissonance": 0.0,
+    "memory_traces": 0.0
+   }
+  },
+  {
+   "aid": "A0014",
+   "name": "哈斯昆",
+   "age": 38,
+   "sex": "male",
+   "background": "在集市角落摆张小桌替人代写书信状纸，靠几个铜板过活，最怕人问起他自己那桩没离成的婚。",
+   "traits": {
+    "openness": 0.68,
+    "conscientiousness": 0.58,
+    "extraversion": 0.35,
+    "agreeableness": 0.52,
+    "neuroticism": 0.72
+   },
+   "skills": {
+    "gathering": 0.15,
+    "crafting": 0.3,
+    "social": 0.55,
+    "trading": 0.5,
+    "learning": 0.8,
+    "creating": 0.66
+   },
+   "identity": [
+    {
+     "name": "代书人",
+     "strength": 0.85,
+     "priority": 0.78,
+     "satisfaction": 0.5
+    },
+    {
+     "name": "分居的丈夫",
+     "strength": 0.45,
+     "priority": 0.4,
+     "satisfaction": 0.2
+    }
+   ],
+   "goal": {
+    "name": "活得坦荡",
+    "importance": 0.68,
+    "urgency": 0.5,
+    "difficulty": 0.6
+   },
+   "language_mode": "restrained",
+   "style": {
+    "base_verbosity": 0.6,
+    "formality": 0.7,
+    "sarcasm_tendency": 0.42
+   },
+   "identity_role": "代书人",
+   "values": {
+    "freedom": 0.5,
+    "responsibility": 0.605611,
+    "dignity": 0.65,
+    "intimacy": 0.807256,
+    "security": 0.730069,
+    "justice": 0.59995,
+    "loyalty": 0.765523,
+    "honesty": 0.75,
+    "competence": 0.608069,
+    "growth": 0.866332,
+    "creativity": 0.607904,
+    "legacy": 0.669049
+   },
+   "biases": {
+    "negativity_bias": 0.793757,
+    "threat_vigilance": 0.687044,
+    "positivity_offset": 0.66566,
+    "confirmation_bias": 0.690818,
+    "hostile_attribution": 0.420851,
+    "benevolent_attribution": 0.688949,
+    "mood_congruent_memory": 0.6,
+    "peak_end_rule": 0.668395,
+    "rosy_retrospection": 0.493917,
+    "self_serving_bias": 0.695715,
+    "fundamental_attribution": 0.678668,
+    "in_group_bias": 0.692754,
+    "authority_bias": 0.734259,
+    "projection_bias": 0.5
+   },
+   "world_beliefs": {
+    "trust_people": 0.711926,
+    "relationship_stability": 0.72479,
+    "effort_pays_off": 0.661709,
+    "authority_reliability": 0.83073,
+    "conflict_danger": 0.786318,
+    "ambiguity_intolerance": 0.55,
+    "locus_of_control": 0.45,
+    "openness_to_experience": 0.683864
+   },
+   "baseline_affect": {
+    "fluid.喜悦": 0.155,
+    "fluid.愤怒": 0.036,
+    "fluid.恐惧": 0.302,
+    "fluid.信任": 0.534,
+    "fluid.疏离": 0.268,
+    "fluid.张力": 0.331552,
+    "fluid.愧疚": 0.0,
+    "fluid.羞耻": 0.036,
+    "mood.愉悦": 0.5,
+    "mood.精力": 0.7,
+    "mood.紧张": 0.3,
+    "self_esteem": 0.421104,
+    "excitation": 0.320552,
+    "latent_pressure": 0.0,
+    "cognitive_dissonance": 0.0,
+    "memory_traces": 0.0
+   }
+  },
+  {
+   "aid": "A0015",
+   "name": "妲莉亚",
+   "age": 17,
+   "sex": "female",
+   "background": "靠替行会誊抄契约混口饭，心里愁的是手抖写坏的那页要不要自己赔。",
+   "traits": {
+    "openness": 0.72,
+    "conscientiousness": 0.68,
+    "extraversion": 0.3,
+    "agreeableness": 0.62,
+    "neuroticism": 0.75
+   },
+   "skills": {
+    "gathering": 0.15,
+    "crafting": 0.35,
+    "social": 0.3,
+    "trading": 0.25,
+    "learning": 0.82,
+    "creating": 0.5
+   },
+   "identity": [
+    {
+     "name": "抄写学徒",
+     "strength": 0.8,
+     "priority": 0.85,
+     "satisfaction": 0.45
+    }
+   ],
+   "goal": {
+    "name": "攒钱离开这个镇子",
+    "importance": 0.7,
+    "urgency": 0.55,
+    "difficulty": 0.72
+   },
+   "language_mode": "evasive",
+   "style": {
+    "base_verbosity": 0.4,
+    "formality": 0.65,
+    "sarcasm_tendency": 0.15
+   },
+   "identity_role": "抄写学徒",
+   "values": {
+    "freedom": 0.799744,
+    "responsibility": 0.582609,
+    "dignity": 0.603114,
+    "intimacy": 0.705508,
+    "security": 0.6,
+    "justice": 0.708415,
+    "loyalty": 0.825543,
+    "honesty": 0.55,
+    "competence": 0.713444,
+    "growth": 0.8,
+    "creativity": 0.849235,
+    "legacy": 0.575845
+   },
+   "biases": {
+    "negativity_bias": 0.62,
+    "threat_vigilance": 0.814289,
+    "positivity_offset": 0.553379,
+    "confirmation_bias": 0.551564,
+    "hostile_attribution": 0.451776,
+    "benevolent_attribution": 0.569544,
+    "mood_congruent_memory": 0.631403,
+    "peak_end_rule": 0.883517,
+    "rosy_retrospection": 0.570568,
+    "self_serving_bias": 0.920051,
+    "fundamental_attribution": 0.686052,
+    "in_group_bias": 0.448636,
+    "authority_bias": 0.55,
+    "projection_bias": 0.575279
+   },
+   "world_beliefs": {
+    "trust_people": 0.763915,
+    "relationship_stability": 0.801971,
+    "effort_pays_off": 0.58,
+    "authority_reliability": 0.812257,
+    "conflict_danger": 0.844969,
+    "ambiguity_intolerance": 0.65,
+    "locus_of_control": 0.70679,
+    "openness_to_experience": 0.784161
+   },
+   "baseline_affect": {
+    "fluid.喜悦": 0.14,
+    "fluid.愤怒": 0.0375,
+    "fluid.恐惧": 0.3125,
+    "fluid.信任": 0.579,
+    "fluid.疏离": 0.233,
+    "fluid.张力": 0.335787,
+    "fluid.愧疚": 0.0,
+    "fluid.羞耻": 0.0375,
+    "mood.愉悦": 0.5,
+    "mood.精力": 0.7,
+    "mood.紧张": 0.3,
+    "self_esteem": 0.391574,
+    "excitation": 0.300787,
+    "latent_pressure": 0.0,
+    "cognitive_dissonance": 0.0,
+    "memory_traces": 0.0
+   }
+  },
+  {
+   "aid": "A0016",
+   "name": "奥兰克",
+   "age": 55,
+   "sex": "male",
+   "background": "靠进林子采草药换盐和布，压在心头的是膝盖一年不如一年、没人接手。",
+   "traits": {
+    "openness": 0.58,
+    "conscientiousness": 0.55,
+    "extraversion": 0.28,
+    "agreeableness": 0.7,
+    "neuroticism": 0.48
+   },
+   "skills": {
+    "gathering": 0.86,
+    "crafting": 0.25,
+    "social": 0.35,
+    "trading": 0.45,
+    "learning": 0.55,
+    "creating": 0.3
+   },
+   "identity": [
+    {
+     "name": "采药人",
+     "strength": 0.85,
+     "priority": 0.8,
+     "satisfaction": 0.6
+    },
+    {
+     "name": "师傅",
+     "strength": 0.5,
+     "priority": 0.45,
+     "satisfaction": 0.45
+    }
+   ],
+   "goal": {
+    "name": "找个能接手的人",
+    "importance": 0.75,
+    "urgency": 0.6,
+    "difficulty": 0.7
+   },
+   "language_mode": "intimate",
+   "style": {
+    "base_verbosity": 0.55,
+    "formality": 0.3,
+    "sarcasm_tendency": 0.25
+   },
+   "identity_role": "采药人",
+   "values": {
+    "freedom": 0.65,
+    "responsibility": 0.539142,
+    "dignity": 0.782445,
+    "intimacy": 0.844419,
+    "security": 0.481454,
+    "justice": 0.731756,
+    "loyalty": 0.587288,
+    "honesty": 0.77799,
+    "competence": 0.575977,
+    "growth": 0.55,
+    "creativity": 0.576397,
+    "legacy": 0.78
+   },
+   "biases": {
+    "negativity_bias": 0.723335,
+    "threat_vigilance": 0.610714,
+    "positivity_offset": 0.62568,
+    "confirmation_bias": 0.796386,
+    "hostile_attribution": 0.304008,
+    "benevolent_attribution": 0.55,
+    "mood_congruent_memory": 0.686745,
+    "peak_end_rule": 0.667986,
+    "rosy_retrospection": 0.62,
+    "self_serving_bias": 0.755961,
+    "fundamental_attribution": 0.743962,
+    "in_group_bias": 0.601332,
+    "authority_bias": 0.492395,
+    "projection_bias": 0.621351
+   },
+   "world_beliefs": {
+    "trust_people": 0.6,
+    "relationship_stability": 0.707452,
+    "effort_pays_off": 0.791028,
+    "authority_reliability": 0.791175,
+    "conflict_danger": 0.707298,
+    "ambiguity_intolerance": 0.648033,
+    "locus_of_control": 0.728721,
+    "openness_to_experience": 0.62
+   },
+   "baseline_affect": {
+    "fluid.喜悦": 0.134,
+    "fluid.愤怒": 0.024,
+    "fluid.恐惧": 0.218,
+    "fluid.信任": 0.615,
+    "fluid.疏离": 0.205,
+    "fluid.张力": 0.248757,
+    "fluid.愧疚": 0.0,
+    "fluid.羞耻": 0.024,
+    "mood.愉悦": 0.5,
+    "mood.精力": 0.7,
+    "mood.紧张": 0.3,
+    "self_esteem": 0.371513,
+    "excitation": 0.288757,
+    "latent_pressure": 0.0,
+    "cognitive_dissonance": 0.0,
+    "memory_traces": 0.0
+   }
+  },
+  {
+   "aid": "A0017",
+   "name": "薇丝卡",
+   "age": 41,
+   "sex": "female",
+   "background": "靠替铁匠行会理账领月钱，心里压着发现的一笔短账不敢声张。",
+   "traits": {
+    "openness": 0.45,
+    "conscientiousness": 0.88,
+    "extraversion": 0.35,
+    "agreeableness": 0.3,
+    "neuroticism": 0.7
+   },
+   "skills": {
+    "gathering": 0.15,
+    "crafting": 0.2,
+    "social": 0.45,
+    "trading": 0.62,
+    "learning": 0.78,
+    "creating": 0.25
+   },
+   "identity": [
+    {
+     "name": "行会账房",
+     "strength": 0.88,
+     "priority": 0.9,
+     "satisfaction": 0.5
+    },
+    {
+     "name": "母亲",
+     "strength": 0.6,
+     "priority": 0.5,
+     "satisfaction": 0.4
+    }
+   ],
+   "goal": {
+    "name": "让规则对所有人一样",
+    "importance": 0.72,
+    "urgency": 0.65,
+    "difficulty": 0.8
+   },
+   "language_mode": "restrained",
+   "style": {
+    "base_verbosity": 0.35,
+    "formality": 0.75,
+    "sarcasm_tendency": 0.5
+   },
+   "identity_role": "行会账房",
+   "values": {
+    "freedom": 0.55392,
+    "responsibility": 0.918145,
+    "dignity": 0.761431,
+    "intimacy": 0.579972,
+    "security": 0.603857,
+    "justice": 0.7,
+    "loyalty": 0.784483,
+    "honesty": 0.8,
+    "competence": 0.75,
+    "growth": 0.694445,
+    "creativity": 0.783022,
+    "legacy": 0.674474
+   },
+   "biases": {
+    "negativity_bias": 0.58,
+    "threat_vigilance": 0.680517,
+    "positivity_offset": 0.703023,
+    "confirmation_bias": 0.5,
+    "hostile_attribution": 0.601326,
+    "benevolent_attribution": 0.617379,
+    "mood_congruent_memory": 0.860032,
+    "peak_end_rule": 0.646059,
+    "rosy_retrospection": 0.524505,
+    "self_serving_bias": 0.835481,
+    "fundamental_attribution": 0.867133,
+    "in_group_bias": 0.743575,
+    "authority_bias": 0.568576,
+    "projection_bias": 0.688701
+   },
+   "world_beliefs": {
+    "trust_people": 0.57772,
+    "relationship_stability": 0.882156,
+    "effort_pays_off": 0.7,
+    "authority_reliability": 0.35,
+    "conflict_danger": 0.746407,
+    "ambiguity_intolerance": 0.607498,
+    "locus_of_control": 0.970088,
+    "openness_to_experience": 0.561937
+   },
+   "baseline_affect": {
+    "fluid.喜悦": 0.155,
+    "fluid.愤怒": 0.035,
+    "fluid.恐惧": 0.295,
+    "fluid.信任": 0.435,
+    "fluid.疏离": 0.345,
+    "fluid.张力": 0.349112,
+    "fluid.愧疚": 0.0,
+    "fluid.羞耻": 0.035,
+    "mood.愉悦": 0.5,
+    "mood.精力": 0.7,
+    "mood.紧张": 0.3,
+    "self_esteem": 0.468224,
+    "excitation": 0.344112,
+    "latent_pressure": 0.0,
+    "cognitive_dissonance": 0.0,
+    "memory_traces": 0.0
+   }
+  },
+  {
+   "aid": "A0018",
+   "name": "图尔曼",
+   "age": 29,
+   "sex": "male",
+   "background": "靠给商队赶车挣脚钱，心里惦记着押在车队里的全部积蓄会不会赔光。",
+   "traits": {
+    "openness": 0.6,
+    "conscientiousness": 0.5,
+    "extraversion": 0.78,
+    "agreeableness": 0.65,
+    "neuroticism": 0.6
+   },
+   "skills": {
+    "gathering": 0.45,
+    "crafting": 0.4,
+    "social": 0.72,
+    "trading": 0.6,
+    "learning": 0.35,
+    "creating": 0.3
+   },
+   "identity": [
+    {
+     "name": "脚夫",
+     "strength": 0.8,
+     "priority": 0.75,
+     "satisfaction": 0.52
+    },
+    {
+     "name": "丈夫",
+     "strength": 0.55,
+     "priority": 0.5,
+     "satisfaction": 0.45
+    }
+   ],
+   "goal": {
+    "name": "攒够钱买两亩地",
+    "importance": 0.68,
+    "urgency": 0.62,
+    "difficulty": 0.6
+   },
+   "language_mode": "direct",
+   "style": {
+    "base_verbosity": 0.7,
+    "formality": 0.25,
+    "sarcasm_tendency": 0.4
+   },
+   "identity_role": "脚夫",
+   "values": {
+    "freedom": 0.5,
+    "responsibility": 0.754397,
+    "dignity": 0.631417,
+    "intimacy": 0.84557,
+    "security": 0.78,
+    "justice": 0.837711,
+    "loyalty": 0.65,
+    "honesty": 0.861551,
+    "competence": 0.712064,
+    "growth": 0.736729,
+    "creativity": 0.65649,
+    "legacy": 0.35823
+   },
+   "biases": {
+    "negativity_bias": 0.733345,
+    "threat_vigilance": 0.751892,
+    "positivity_offset": 0.55,
+    "confirmation_bias": 0.658861,
+    "hostile_attribution": 0.419744,
+    "benevolent_attribution": 0.646874,
+    "mood_congruent_memory": 0.654268,
+    "peak_end_rule": 0.605774,
+    "rosy_retrospection": 0.609324,
+    "self_serving_bias": 0.589709,
+    "fundamental_attribution": 0.823411,
+    "in_group_bias": 0.5,
+    "authority_bias": 0.572577,
+    "projection_bias": 0.48415
+   },
+   "world_beliefs": {
+    "trust_people": 0.763041,
+    "relationship_stability": 0.6,
+    "effort_pays_off": 0.671764,
+    "authority_reliability": 0.566666,
+    "conflict_danger": 0.772585,
+    "ambiguity_intolerance": 0.530863,
+    "locus_of_control": 0.45,
+    "openness_to_experience": 0.667136
+   },
+   "baseline_affect": {
+    "fluid.喜悦": 0.284,
+    "fluid.愤怒": 0.03,
+    "fluid.恐惧": 0.26,
+    "fluid.信任": 0.5925,
+    "fluid.疏离": 0.2225,
+    "fluid.张力": 0.311604,
+    "fluid.愧疚": 0.0,
+    "fluid.羞耻": 0.03,
+    "mood.愉悦": 0.5,
+    "mood.精力": 0.7,
+    "mood.紧张": 0.3,
+    "self_esteem": 0.625208,
+    "excitation": 0.465604,
+    "latent_pressure": 0.0,
+    "cognitive_dissonance": 0.0,
+    "memory_traces": 0.0
+   }
+  },
+  {
+   "aid": "A0019",
+   "name": "莉莉恩",
+   "age": 16,
+   "sex": "female",
+   "background": "靠替东家放羊换饭食，心里害怕的是丢过一只羊、东家还没算这笔账。",
+   "traits": {
+    "openness": 0.55,
+    "conscientiousness": 0.45,
+    "extraversion": 0.68,
+    "agreeableness": 0.72,
+    "neuroticism": 0.78
+   },
+   "skills": {
+    "gathering": 0.68,
+    "crafting": 0.2,
+    "social": 0.5,
+    "trading": 0.3,
+    "learning": 0.3,
+    "creating": 0.45
+   },
+   "identity": [
+    {
+     "name": "牧羊女",
+     "strength": 0.82,
+     "priority": 0.85,
+     "satisfaction": 0.4
+    }
+   ],
+   "goal": {
+    "name": "在这户人家留下去",
+    "importance": 0.75,
+    "urgency": 0.7,
+    "difficulty": 0.55
+   },
+   "language_mode": "evasive",
+   "style": {
+    "base_verbosity": 0.3,
+    "formality": 0.35,
+    "sarcasm_tendency": 0.1
+   },
+   "identity_role": "牧羊女",
+   "values": {
+    "freedom": 0.761823,
+    "responsibility": 0.699202,
+    "dignity": 0.625913,
+    "intimacy": 0.55,
+    "security": 0.82,
+    "justice": 0.678777,
+    "loyalty": 0.489724,
+    "honesty": 0.5,
+    "competence": 0.675357,
+    "growth": 0.709747,
+    "creativity": 0.513226,
+    "legacy": 0.407477
+   },
+   "biases": {
+    "negativity_bias": 0.66,
+    "threat_vigilance": 0.7,
+    "positivity_offset": 0.716214,
+    "confirmation_bias": 0.784116,
+    "hostile_attribution": 0.449388,
+    "benevolent_attribution": 0.818131,
+    "mood_congruent_memory": 0.901435,
+    "peak_end_rule": 0.669559,
+    "rosy_retrospection": 0.483644,
+    "self_serving_bias": 0.770278,
+    "fundamental_attribution": 0.681689,
+    "in_group_bias": 0.672211,
+    "authority_bias": 0.384059,
+    "projection_bias": 0.594868
+   },
+   "world_beliefs": {
+    "trust_people": 0.45,
+    "relationship_stability": 0.665686,
+    "effort_pays_off": 0.639968,
+    "authority_reliability": 0.514386,
+    "conflict_danger": 0.68,
+    "ambiguity_intolerance": 0.725412,
+    "locus_of_control": 0.538083,
+    "openness_to_experience": 0.638152
+   },
+   "baseline_affect": {
+    "fluid.喜悦": 0.254,
+    "fluid.愤怒": 0.039,
+    "fluid.恐惧": 0.323,
+    "fluid.信任": 0.624,
+    "fluid.疏离": 0.198,
+    "fluid.张力": 0.380355,
+    "fluid.愧疚": 0.0,
+    "fluid.羞耻": 0.039,
+    "mood.愉悦": 0.5,
+    "mood.精力": 0.7,
+    "mood.紧张": 0.3,
+    "self_esteem": 0.61471,
+    "excitation": 0.450355,
+    "latent_pressure": 0.0,
+    "cognitive_dissonance": 0.0,
+    "memory_traces": 0.0
+   }
+  },
+  {
+   "aid": "A0020",
+   "name": "巴恩特",
+   "age": 52,
+   "sex": "male",
+   "background": "靠天没亮就下河撒网过活，压在心里的是这河里的鱼一年比一年少。",
+   "traits": {
+    "openness": 0.35,
+    "conscientiousness": 0.62,
+    "extraversion": 0.32,
+    "agreeableness": 0.48,
+    "neuroticism": 0.52
+   },
+   "skills": {
+    "gathering": 0.84,
+    "crafting": 0.45,
+    "social": 0.38,
+    "trading": 0.52,
+    "learning": 0.3,
+    "creating": 0.28
+   },
+   "identity": [
+    {
+     "name": "渔夫",
+     "strength": 0.88,
+     "priority": 0.9,
+     "satisfaction": 0.55
+    },
+    {
+     "name": "父亲",
+     "strength": 0.58,
+     "priority": 0.45,
+     "satisfaction": 0.4
+    }
+   ],
+   "goal": {
+    "name": "撑住这个摊子",
+    "importance": 0.78,
+    "urgency": 0.65,
+    "difficulty": 0.72
+   },
+   "language_mode": "restrained",
+   "style": {
+    "base_verbosity": 0.4,
+    "formality": 0.4,
+    "sarcasm_tendency": 0.35
+   },
+   "identity_role": "渔夫",
+   "values": {
+    "freedom": 0.57707,
+    "responsibility": 0.75,
+    "dignity": 0.55,
+    "intimacy": 0.664826,
+    "security": 0.68,
+    "justice": 0.784448,
+    "loyalty": 0.597551,
+    "honesty": 0.731293,
+    "competence": 0.807688,
+    "growth": 0.659159,
+    "creativity": 0.679782,
+    "legacy": 0.813432
+   },
+   "biases": {
+    "negativity_bias": 0.689165,
+    "threat_vigilance": 0.597536,
+    "positivity_offset": 0.684736,
+    "confirmation_bias": 0.71154,
+    "hostile_attribution": 0.408418,
+    "benevolent_attribution": 0.610144,
+    "mood_congruent_memory": 0.55,
+    "peak_end_rule": 0.805066,
+    "rosy_retrospection": 0.568554,
+    "self_serving_bias": 0.741194,
+    "fundamental_attribution": 0.45,
+    "in_group_bias": 0.768879,
+    "authority_bias": 0.826182,
+    "projection_bias": 0.734644
+   },
+   "world_beliefs": {
+    "trust_people": 0.707898,
+    "relationship_stability": 0.680191,
+    "effort_pays_off": 0.55,
+    "authority_reliability": 0.606115,
+    "conflict_danger": 0.725022,
+    "ambiguity_intolerance": 0.83007,
+    "locus_of_control": 0.35,
+    "openness_to_experience": 0.537903
+   },
+   "baseline_affect": {
+    "fluid.喜悦": 0.146,
+    "fluid.愤怒": 0.026,
+    "fluid.恐惧": 0.232,
+    "fluid.信任": 0.516,
+    "fluid.疏离": 0.282,
+    "fluid.张力": 0.28169,
+    "fluid.愧疚": 0.0,
+    "fluid.羞耻": 0.026,
+    "mood.愉悦": 0.5,
+    "mood.精力": 0.7,
+    "mood.紧张": 0.3,
+    "self_esteem": 0.42938,
+    "excitation": 0.32169,
+    "latent_pressure": 0.0,
+    "cognitive_dissonance": 0.0,
+    "memory_traces": 0.0
+   }
+  },
+  {
+   "aid": "A0021",
+   "name": "瑟拉娜",
+   "age": 36,
+   "sex": "female",
+   "background": "靠给村里人接生、看小病过日子，心里放不下上个月没能救回的那个产妇。",
+   "traits": {
+    "openness": 0.62,
+    "conscientiousness": 0.75,
+    "extraversion": 0.58,
+    "agreeableness": 0.8,
+    "neuroticism": 0.72
+   },
+   "skills": {
+    "gathering": 0.3,
+    "crafting": 0.35,
+    "social": 0.78,
+    "trading": 0.4,
+    "learning": 0.7,
+    "creating": 0.32
+   },
+   "identity": [
+    {
+     "name": "接生婆",
+     "strength": 0.88,
+     "priority": 0.85,
+     "satisfaction": 0.58
+    },
+    {
+     "name": "母亲",
+     "strength": 0.7,
+     "priority": 0.6,
+     "satisfaction": 0.5
+    }
+   ],
+   "goal": {
+    "name": "守护身边的人",
+    "importance": 0.85,
+    "urgency": 0.55,
+    "difficulty": 0.7
+   },
+   "language_mode": "intimate",
+   "style": {
+    "base_verbosity": 0.6,
+    "formality": 0.35,
+    "sarcasm_tendency": 0.1
+   },
+   "identity_role": "接生婆",
+   "values": {
+    "freedom": 0.68285,
+    "responsibility": 0.82,
+    "dignity": 0.615214,
+    "intimacy": 0.72,
+    "security": 0.555295,
+    "justice": 0.670605,
+    "loyalty": 0.884548,
+    "honesty": 0.790612,
+    "competence": 0.65,
+    "growth": 0.742951,
+    "creativity": 0.58931,
+    "legacy": 0.744102
+   },
+   "biases": {
+    "negativity_bias": 0.824378,
+    "threat_vigilance": 0.681069,
+    "positivity_offset": 0.661125,
+    "confirmation_bias": 0.642786,
+    "hostile_attribution": 0.329936,
+    "benevolent_attribution": 0.6,
+    "mood_congruent_memory": 0.686286,
+    "peak_end_rule": 0.795562,
+    "rosy_retrospection": 0.60561,
+    "self_serving_bias": 0.25,
+    "fundamental_attribution": 0.700858,
+    "in_group_bias": 0.678787,
+    "authority_bias": 0.838052,
+    "projection_bias": 0.644368
+   },
+   "world_beliefs": {
+    "trust_people": 0.65,
+    "relationship_stability": 0.6,
+    "effort_pays_off": 0.684083,
+    "authority_reliability": 0.799838,
+    "conflict_danger": 0.743863,
+    "ambiguity_intolerance": 0.412293,
+    "locus_of_control": 0.652704,
+    "openness_to_experience": 0.717643
+   },
+   "baseline_affect": {
+    "fluid.喜悦": 0.224,
+    "fluid.愤怒": 0.036,
+    "fluid.恐惧": 0.302,
+    "fluid.信任": 0.66,
+    "fluid.疏离": 0.17,
+    "fluid.张力": 0.351795,
+    "fluid.愧疚": 0.0,
+    "fluid.羞耻": 0.036,
+    "mood.愉悦": 0.5,
+    "mood.精力": 0.7,
+    "mood.紧张": 0.3,
+    "self_esteem": 0.55359,
+    "excitation": 0.409795,
+    "latent_pressure": 0.0,
+    "cognitive_dissonance": 0.0,
+    "memory_traces": 0.0
+   }
+  },
+  {
+   "aid": "A0022",
+   "name": "古德温",
+   "age": 60,
+   "sex": "male",
+   "background": "靠捏陶罐卖给集市上的粮铺糊口，心里明白这双手再过两年就转不动了。",
+   "traits": {
+    "openness": 0.7,
+    "conscientiousness": 0.66,
+    "extraversion": 0.4,
+    "agreeableness": 0.58,
+    "neuroticism": 0.58
+   },
+   "skills": {
+    "gathering": 0.25,
+    "crafting": 0.85,
+    "social": 0.42,
+    "trading": 0.48,
+    "learning": 0.4,
+    "creating": 0.75
+   },
+   "identity": [
+    {
+     "name": "陶匠",
+     "strength": 0.9,
+     "priority": 0.85,
+     "satisfaction": 0.62
+    },
+    {
+     "name": "祖父",
+     "strength": 0.5,
+     "priority": 0.4,
+     "satisfaction": 0.55
+    }
+   ],
+   "goal": {
+    "name": "把手艺传下去",
+    "importance": 0.82,
+    "urgency": 0.75,
+    "difficulty": 0.68
+   },
+   "language_mode": "intimate",
+   "style": {
+    "base_verbosity": 0.5,
+    "formality": 0.45,
+    "sarcasm_tendency": 0.3
+   },
+   "identity_role": "陶匠",
+   "values": {
+    "freedom": 0.676195,
+    "responsibility": 0.595287,
+    "dignity": 0.6,
+    "intimacy": 0.715837,
+    "security": 0.645378,
+    "justice": 0.805121,
+    "loyalty": 0.661277,
+    "honesty": 0.860061,
+    "competence": 0.571526,
+    "growth": 0.631683,
+    "creativity": 0.78,
+    "legacy": 0.75
+   },
+   "biases": {
+    "negativity_bias": 0.764712,
+    "threat_vigilance": 0.636975,
+    "positivity_offset": 0.750161,
+    "confirmation_bias": 0.610246,
+    "hostile_attribution": 0.531289,
+    "benevolent_attribution": 0.679325,
+    "mood_congruent_memory": 0.739814,
+    "peak_end_rule": 0.5,
+    "rosy_retrospection": 0.65,
+    "self_serving_bias": 0.857421,
+    "fundamental_attribution": 0.583551,
+    "in_group_bias": 0.364157,
+    "authority_bias": 0.649746,
+    "projection_bias": 0.558624
+   },
+   "world_beliefs": {
+    "trust_people": 0.657525,
+    "relationship_stability": 0.688336,
+    "effort_pays_off": 0.6,
+    "authority_reliability": 0.692559,
+    "conflict_danger": 0.768448,
+    "ambiguity_intolerance": 0.451189,
+    "locus_of_control": 0.661783,
+    "openness_to_experience": 0.55
+   },
+   "baseline_affect": {
+    "fluid.喜悦": 0.17,
+    "fluid.愤怒": 0.029,
+    "fluid.恐惧": 0.253,
+    "fluid.信任": 0.561,
+    "fluid.疏离": 0.247,
+    "fluid.张力": 0.290133,
+    "fluid.愧疚": 0.0,
+    "fluid.羞耻": 0.029,
+    "mood.愉悦": 0.5,
+    "mood.精力": 0.7,
+    "mood.紧张": 0.3,
+    "self_esteem": 0.442265,
+    "excitation": 0.336133,
+    "latent_pressure": 0.0,
+    "cognitive_dissonance": 0.0,
+    "memory_traces": 0.0
+   }
+  },
+  {
+   "aid": "A0023",
+   "name": "伊娜珂",
+   "age": 26,
+   "sex": "female",
+   "background": "靠端酒擦桌赚铜板养活自己和妹妹，压在心里的是欠老板娘的那笔预支工钱。",
+   "traits": {
+    "openness": 0.5,
+    "conscientiousness": 0.52,
+    "extraversion": 0.85,
+    "agreeableness": 0.62,
+    "neuroticism": 0.66
+   },
+   "skills": {
+    "gathering": 0.2,
+    "crafting": 0.25,
+    "social": 0.85,
+    "trading": 0.55,
+    "learning": 0.35,
+    "creating": 0.4
+   },
+   "identity": [
+    {
+     "name": "酒馆侍女",
+     "strength": 0.85,
+     "priority": 0.9,
+     "satisfaction": 0.45
+    },
+    {
+     "name": "姐姐",
+     "strength": 0.72,
+     "priority": 0.65,
+     "satisfaction": 0.5
+    }
+   ],
+   "goal": {
+    "name": "还清那笔预支钱",
+    "importance": 0.72,
+    "urgency": 0.78,
+    "difficulty": 0.6
+   },
+   "language_mode": "direct",
+   "style": {
+    "base_verbosity": 0.75,
+    "formality": 0.2,
+    "sarcasm_tendency": 0.55
+   },
+   "identity_role": "酒馆侍女",
+   "values": {
+    "freedom": 0.472814,
+    "responsibility": 0.549102,
+    "dignity": 0.528292,
+    "intimacy": 0.7,
+    "security": 0.68,
+    "justice": 0.786927,
+    "loyalty": 0.55,
+    "honesty": 0.686011,
+    "competence": 0.701332,
+    "growth": 0.758303,
+    "creativity": 0.537338,
+    "legacy": 0.459773
+   },
+   "biases": {
+    "negativity_bias": 0.780096,
+    "threat_vigilance": 0.740408,
+    "positivity_offset": 0.6,
+    "confirmation_bias": 0.736193,
+    "hostile_attribution": 0.417656,
+    "benevolent_attribution": 0.561701,
+    "mood_congruent_memory": 0.864838,
+    "peak_end_rule": 0.659206,
+    "rosy_retrospection": 0.327578,
+    "self_serving_bias": 0.558094,
+    "fundamental_attribution": 0.829363,
+    "in_group_bias": 0.61607,
+    "authority_bias": 0.76136,
+    "projection_bias": 0.45
+   },
+   "world_beliefs": {
+    "trust_people": 0.55,
+    "relationship_stability": 0.5,
+    "effort_pays_off": 0.692168,
+    "authority_reliability": 0.716899,
+    "conflict_danger": 0.708381,
+    "ambiguity_intolerance": 0.742132,
+    "locus_of_control": 0.656355,
+    "openness_to_experience": 0.640271
+   },
+   "baseline_affect": {
+    "fluid.喜悦": 0.305,
+    "fluid.愤怒": 0.033,
+    "fluid.恐惧": 0.281,
+    "fluid.信任": 0.579,
+    "fluid.疏离": 0.233,
+    "fluid.张力": 0.338027,
+    "fluid.愧疚": 0.0,
+    "fluid.羞耻": 0.033,
+    "mood.愉悦": 0.5,
+    "mood.精力": 0.7,
+    "mood.紧张": 0.3,
+    "self_esteem": 0.670054,
+    "excitation": 0.495027,
+    "latent_pressure": 0.0,
+    "cognitive_dissonance": 0.0,
+    "memory_traces": 0.0
+   }
+  },
+  {
+   "aid": "A0024",
+   "name": "塔克森",
+   "age": 17,
+   "sex": "male",
+   "background": "靠给皮匠铺刮皮子挨日子，心里憋着师傅始终不肯教他鞣制的最后一道。",
+   "traits": {
+    "openness": 0.55,
+    "conscientiousness": 0.58,
+    "extraversion": 0.72,
+    "agreeableness": 0.28,
+    "neuroticism": 0.62
+   },
+   "skills": {
+    "gathering": 0.3,
+    "crafting": 0.58,
+    "social": 0.45,
+    "trading": 0.35,
+    "learning": 0.5,
+    "creating": 0.35
+   },
+   "identity": [
+    {
+     "name": "皮匠学徒",
+     "strength": 0.85,
+     "priority": 0.85,
+     "satisfaction": 0.3
+    },
+    {
+     "name": "赌桌常客",
+     "strength": 0.45,
+     "priority": 0.5,
+     "satisfaction": 0.55
+    }
+   ],
+   "goal": {
+    "name": "成为想成为的人",
+    "importance": 0.7,
+    "urgency": 0.72,
+    "difficulty": 0.65
+   },
+   "language_mode": "confrontational",
+   "style": {
+    "base_verbosity": 0.55,
+    "formality": 0.2,
+    "sarcasm_tendency": 0.65
+   },
+   "identity_role": "皮匠学徒",
+   "values": {
+    "freedom": 0.6,
+    "responsibility": 0.636134,
+    "dignity": 0.68,
+    "intimacy": 0.709901,
+    "security": 0.49789,
+    "justice": 0.684111,
+    "loyalty": 0.553574,
+    "honesty": 0.488636,
+    "competence": 0.600285,
+    "growth": 0.72,
+    "creativity": 0.65394,
+    "legacy": 0.732279
+   },
+   "biases": {
+    "negativity_bias": 0.732653,
+    "threat_vigilance": 0.740977,
+    "positivity_offset": 0.850822,
+    "confirmation_bias": 0.778915,
+    "hostile_attribution": 0.62,
+    "benevolent_attribution": 0.425013,
+    "mood_congruent_memory": 0.879164,
+    "peak_end_rule": 0.721674,
+    "rosy_retrospection": 0.351081,
+    "self_serving_bias": 0.86247,
+    "fundamental_attribution": 0.709302,
+    "in_group_bias": 0.5,
+    "authority_bias": 0.618276,
+    "projection_bias": 0.465793
+   },
+   "world_beliefs": {
+    "trust_people": 0.35,
+    "relationship_stability": 0.759866,
+    "effort_pays_off": 0.717359,
+    "authority_reliability": 0.3,
+    "conflict_danger": 0.672118,
+    "ambiguity_intolerance": 0.591693,
+    "locus_of_control": 0.739324,
+    "openness_to_experience": 0.715585
+   },
+   "baseline_affect": {
+    "fluid.喜悦": 0.266,
+    "fluid.愤怒": 0.031,
+    "fluid.恐惧": 0.267,
+    "fluid.信任": 0.426,
+    "fluid.疏离": 0.352,
+    "fluid.张力": 0.302726,
+    "fluid.愧疚": 0.0,
+    "fluid.羞耻": 0.031,
+    "mood.愉悦": 0.5,
+    "mood.精力": 0.7,
+    "mood.紧张": 0.3,
+    "self_esteem": 0.571452,
+    "excitation": 0.432726,
+    "latent_pressure": 0.0,
+    "cognitive_dissonance": 0.0,
+    "memory_traces": 0.0
+   }
+  },
+  {
+   "aid": "A0025",
+   "name": "洛薇儿",
+   "age": 51,
+   "sex": "female",
+   "background": "靠天不亮就烤面包养活一屋子人，心里压着女儿非要跟外乡商队走的事。",
+   "traits": {
+    "openness": 0.4,
+    "conscientiousness": 0.82,
+    "extraversion": 0.55,
+    "agreeableness": 0.45,
+    "neuroticism": 0.68
+   },
+   "skills": {
+    "gathering": 0.35,
+    "crafting": 0.8,
+    "social": 0.55,
+    "trading": 0.62,
+    "learning": 0.35,
+    "creating": 0.58
+   },
+   "identity": [
+    {
+     "name": "面包师",
+     "strength": 0.85,
+     "priority": 0.9,
+     "satisfaction": 0.6
+    },
+    {
+     "name": "母亲",
+     "strength": 0.8,
+     "priority": 0.7,
+     "satisfaction": 0.35
+    }
+   ],
+   "goal": {
+    "name": "守护身边的人",
+    "importance": 0.82,
+    "urgency": 0.72,
+    "difficulty": 0.65
+   },
+   "language_mode": "confrontational",
+   "style": {
+    "base_verbosity": 0.6,
+    "formality": 0.3,
+    "sarcasm_tendency": 0.45
+   },
+   "identity_role": "面包师",
+   "values": {
+    "freedom": 0.563015,
+    "responsibility": 0.8,
+    "dignity": 0.568598,
+    "intimacy": 0.65,
+    "security": 0.7,
+    "justice": 0.700566,
+    "loyalty": 0.915657,
+    "honesty": 0.707841,
+    "competence": 0.652001,
+    "growth": 0.512816,
+    "creativity": 0.44146,
+    "legacy": 0.904493
+   },
+   "biases": {
+    "negativity_bias": 0.55,
+    "threat_vigilance": 0.792334,
+    "positivity_offset": 0.771807,
+    "confirmation_bias": 0.819674,
+    "hostile_attribution": 0.407507,
+    "benevolent_attribution": 0.61642,
+    "mood_congruent_memory": 0.635335,
+    "peak_end_rule": 0.696973,
+    "rosy_retrospection": 0.621905,
+    "self_serving_bias": 0.812331,
+    "fundamental_attribution": 0.648726,
+    "in_group_bias": 0.465296,
+    "authority_bias": 0.5,
+    "projection_bias": 0.580641
+   },
+   "world_beliefs": {
+    "trust_people": 0.710206,
+    "relationship_stability": 0.45,
+    "effort_pays_off": 0.598581,
+    "authority_reliability": 0.735434,
+    "conflict_danger": 0.65,
+    "ambiguity_intolerance": 0.556828,
+    "locus_of_control": 0.76394,
+    "openness_to_experience": 0.531042
+   },
+   "baseline_affect": {
+    "fluid.喜悦": 0.215,
+    "fluid.愤怒": 0.034,
+    "fluid.恐惧": 0.288,
+    "fluid.信任": 0.5025,
+    "fluid.疏离": 0.2925,
+    "fluid.张力": 0.318018,
+    "fluid.愧疚": 0.0,
+    "fluid.羞耻": 0.034,
+    "mood.愉悦": 0.5,
+    "mood.精力": 0.7,
+    "mood.紧张": 0.3,
+    "self_esteem": 0.498036,
+    "excitation": 0.379018,
+    "latent_pressure": 0.0,
+    "cognitive_dissonance": 0.0,
+    "memory_traces": 0.0
+   }
+  },
+  {
+   "aid": "A0026",
+   "name": "哈米恩",
+   "age": 31,
+   "sex": "male",
+   "background": "靠挑担子走村卖针线香料糊口，心里藏着一句一直没敢对邻村寡妇说的话。",
+   "traits": {
+    "openness": 0.68,
+    "conscientiousness": 0.48,
+    "extraversion": 0.75,
+    "agreeableness": 0.55,
+    "neuroticism": 0.74
+   },
+   "skills": {
+    "gathering": 0.3,
+    "crafting": 0.25,
+    "social": 0.75,
+    "trading": 0.8,
+    "learning": 0.45,
+    "creating": 0.35
+   },
+   "identity": [
+    {
+     "name": "货郎",
+     "strength": 0.85,
+     "priority": 0.85,
+     "satisfaction": 0.55
+    }
+   ],
+   "goal": {
+    "name": "把货卖到山那边",
+    "importance": 0.65,
+    "urgency": 0.5,
+    "difficulty": 0.6
+   },
+   "language_mode": "evasive",
+   "style": {
+    "base_verbosity": 0.65,
+    "formality": 0.3,
+    "sarcasm_tendency": 0.35
+   },
+   "identity_role": "货郎",
+   "values": {
+    "freedom": 0.78,
+    "responsibility": 0.596649,
+    "dignity": 0.66524,
+    "intimacy": 0.65,
+    "security": 0.530116,
+    "justice": 0.817445,
+    "loyalty": 0.703515,
+    "honesty": 0.744194,
+    "competence": 0.626812,
+    "growth": 0.55,
+    "creativity": 0.727851,
+    "legacy": 0.447545
+   },
+   "biases": {
+    "negativity_bias": 0.831723,
+    "threat_vigilance": 0.867127,
+    "positivity_offset": 0.83357,
+    "confirmation_bias": 0.580653,
+    "hostile_attribution": 0.423443,
+    "benevolent_attribution": 0.5,
+    "mood_congruent_memory": 0.792398,
+    "peak_end_rule": 0.854391,
+    "rosy_retrospection": 0.552459,
+    "self_serving_bias": 0.698987,
+    "fundamental_attribution": 0.636683,
+    "in_group_bias": 0.546201,
+    "authority_bias": 0.68746,
+    "projection_bias": 0.48
+   },
+   "world_beliefs": {
+    "trust_people": 0.58,
+    "relationship_stability": 0.4,
+    "effort_pays_off": 0.586711,
+    "authority_reliability": 0.544816,
+    "conflict_danger": 0.79829,
+    "ambiguity_intolerance": 0.464783,
+    "locus_of_control": 0.57245,
+    "openness_to_experience": 0.744476
+   },
+   "baseline_affect": {
+    "fluid.喜悦": 0.275,
+    "fluid.愤怒": 0.037,
+    "fluid.恐惧": 0.309,
+    "fluid.信任": 0.5475,
+    "fluid.疏离": 0.2575,
+    "fluid.张力": 0.354933,
+    "fluid.愧疚": 0.0,
+    "fluid.羞耻": 0.037,
+    "mood.愉悦": 0.5,
+    "mood.精力": 0.7,
+    "mood.紧张": 0.3,
+    "self_esteem": 0.615866,
+    "excitation": 0.457933,
+    "latent_pressure": 0.0,
+    "cognitive_dissonance": 0.0,
+    "memory_traces": 0.0
+   }
+  },
+  {
+   "aid": "A0027",
+   "name": "柯尔本",
+   "age": 54,
+   "sex": "male",
+   "background": "靠着给行会抄写契约和账册糊口，心里压着去年抄错的一笔数，至今没敢认。",
+   "traits": {
+    "openness": 0.42,
+    "conscientiousness": 0.81,
+    "extraversion": 0.28,
+    "agreeableness": 0.63,
+    "neuroticism": 0.58
+   },
+   "skills": {
+    "gathering": 0.12,
+    "crafting": 0.35,
+    "social": 0.38,
+    "trading": 0.3,
+    "learning": 0.78,
+    "creating": 0.44
+   },
+   "identity": [
+    {
+     "name": "抄写员",
+     "strength": 0.82,
+     "priority": 0.74,
+     "satisfaction": 0.55
+    },
+    {
+     "name": "学徒的担保人",
+     "strength": 0.4,
+     "priority": 0.55,
+     "satisfaction": 0.35
+    }
+   ],
+   "goal": {
+    "name": "把手上的事做到最好",
+    "importance": 0.72,
+    "urgency": 0.55,
+    "difficulty": 0.48
+   },
+   "language_mode": "restrained",
+   "style": {
+    "base_verbosity": 0.38,
+    "formality": 0.72,
+    "sarcasm_tendency": 0.18
+   },
+   "identity_role": "抄写员",
+   "values": {
+    "freedom": 0.542287,
+    "responsibility": 0.831947,
+    "dignity": 0.580772,
+    "intimacy": 0.829603,
+    "security": 0.7,
+    "justice": 0.566395,
+    "loyalty": 0.876732,
+    "honesty": 0.62,
+    "competence": 0.78,
+    "growth": 0.560762,
+    "creativity": 0.730277,
+    "legacy": 0.911735
+   },
+   "biases": {
+    "negativity_bias": 0.66,
+    "threat_vigilance": 0.630328,
+    "positivity_offset": 0.560589,
+    "confirmation_bias": 0.718784,
+    "hostile_attribution": 0.385499,
+    "benevolent_attribution": 0.651994,
+    "mood_congruent_memory": 0.861123,
+    "peak_end_rule": 0.606884,
+    "rosy_retrospection": 0.485245,
+    "self_serving_bias": 0.55,
+    "fundamental_attribution": 0.752403,
+    "in_group_bias": 0.518217,
+    "authority_bias": 0.527058,
+    "projection_bias": 0.76474
+   },
+   "world_beliefs": {
+    "trust_people": 0.802717,
+    "relationship_stability": 0.861863,
+    "effort_pays_off": 0.68,
+    "authority_reliability": 0.6,
+    "conflict_danger": 0.76906,
+    "ambiguity_intolerance": 0.518815,
+    "locus_of_control": 0.778879,
+    "openness_to_experience": 0.649832
+   },
+   "baseline_affect": {
+    "fluid.喜悦": 0.134,
+    "fluid.愤怒": 0.029,
+    "fluid.恐惧": 0.253,
+    "fluid.信任": 0.5835,
+    "fluid.疏离": 0.2295,
+    "fluid.张力": 0.287843,
+    "fluid.愧疚": 0.0,
+    "fluid.羞耻": 0.029,
+    "mood.愉悦": 0.5,
+    "mood.精力": 0.7,
+    "mood.紧张": 0.3,
+    "self_esteem": 0.389687,
+    "excitation": 0.297843,
+    "latent_pressure": 0.0,
+    "cognitive_dissonance": 0.0,
+    "memory_traces": 0.0
+   }
+  },
+  {
+   "aid": "A0028",
+   "name": "芮蔻",
+   "age": 29,
+   "sex": "female",
+   "background": "平日里上山采药、替产妇接生换些粮钱，压在心里的是上月有一胎她没能救回来。",
+   "traits": {
+    "openness": 0.58,
+    "conscientiousness": 0.66,
+    "extraversion": 0.52,
+    "agreeableness": 0.71,
+    "neuroticism": 0.64
+   },
+   "skills": {
+    "gathering": 0.76,
+    "crafting": 0.42,
+    "social": 0.6,
+    "trading": 0.35,
+    "learning": 0.55,
+    "creating": 0.3
+   },
+   "identity": [
+    {
+     "name": "接生婆",
+     "strength": 0.74,
+     "priority": 0.8,
+     "satisfaction": 0.58
+    },
+    {
+     "name": "草药采集者",
+     "strength": 0.66,
+     "priority": 0.55,
+     "satisfaction": 0.62
+    }
+   ],
+   "goal": {
+    "name": "守护身边的人",
+    "importance": 0.8,
+    "urgency": 0.5,
+    "difficulty": 0.62
+   },
+   "language_mode": "intimate",
+   "style": {
+    "base_verbosity": 0.55,
+    "formality": 0.35,
+    "sarcasm_tendency": 0.12
+   },
+   "identity_role": "接生婆",
+   "values": {
+    "freedom": 0.7352,
+    "responsibility": 0.8,
+    "dignity": 0.750196,
+    "intimacy": 0.66,
+    "security": 0.550318,
+    "justice": 0.835494,
+    "loyalty": 0.800259,
+    "honesty": 0.720978,
+    "competence": 0.863708,
+    "growth": 0.48,
+    "creativity": 0.84941,
+    "legacy": 0.522406
+   },
+   "biases": {
+    "negativity_bias": 0.796432,
+    "threat_vigilance": 0.693067,
+    "positivity_offset": 0.704275,
+    "confirmation_bias": 0.786843,
+    "hostile_attribution": 0.493573,
+    "benevolent_attribution": 0.6,
+    "mood_congruent_memory": 0.52,
+    "peak_end_rule": 0.748165,
+    "rosy_retrospection": 0.652348,
+    "self_serving_bias": 0.590039,
+    "fundamental_attribution": 0.686547,
+    "in_group_bias": 0.547926,
+    "authority_bias": 0.60193,
+    "projection_bias": 0.443735
+   },
+   "world_beliefs": {
+    "trust_people": 0.66,
+    "relationship_stability": 0.761884,
+    "effort_pays_off": 0.740885,
+    "authority_reliability": 0.62452,
+    "conflict_danger": 0.74478,
+    "ambiguity_intolerance": 0.583234,
+    "locus_of_control": 0.52,
+    "openness_to_experience": 0.652374
+   },
+   "baseline_affect": {
+    "fluid.喜悦": 0.206,
+    "fluid.愤怒": 0.032,
+    "fluid.恐惧": 0.274,
+    "fluid.信任": 0.6195,
+    "fluid.疏离": 0.2015,
+    "fluid.张力": 0.298474,
+    "fluid.愧疚": 0.0,
+    "fluid.羞耻": 0.032,
+    "mood.愉悦": 0.5,
+    "mood.精力": 0.7,
+    "mood.紧张": 0.3,
+    "self_esteem": 0.470947,
+    "excitation": 0.362474,
+    "latent_pressure": 0.0,
+    "cognitive_dissonance": 0.0,
+    "memory_traces": 0.0
+   }
+  },
+  {
+   "aid": "A0029",
+   "name": "柏尔登",
+   "age": 33,
+   "sex": "male",
+   "background": "守着西门收进城税过活，心里压着放小舅子一车粮没交税的事，怕上头翻账。",
+   "traits": {
+    "openness": 0.35,
+    "conscientiousness": 0.6,
+    "extraversion": 0.66,
+    "agreeableness": 0.55,
+    "neuroticism": 0.5
+   },
+   "skills": {
+    "gathering": 0.25,
+    "crafting": 0.4,
+    "social": 0.58,
+    "trading": 0.44,
+    "learning": 0.3,
+    "creating": 0.22
+   },
+   "identity": [
+    {
+     "name": "城门守卫",
+     "strength": 0.7,
+     "priority": 0.66,
+     "satisfaction": 0.42
+    },
+    {
+     "name": "父亲",
+     "strength": 0.78,
+     "priority": 0.85,
+     "satisfaction": 0.6
+    }
+   ],
+   "goal": {
+    "name": "保住这份差事",
+    "importance": 0.7,
+    "urgency": 0.62,
+    "difficulty": 0.55
+   },
+   "language_mode": "direct",
+   "style": {
+    "base_verbosity": 0.62,
+    "formality": 0.4,
+    "sarcasm_tendency": 0.35
+   },
+   "identity_role": "城门守卫",
+   "values": {
+    "freedom": 0.549596,
+    "responsibility": 0.7,
+    "dignity": 0.81985,
+    "intimacy": 0.625039,
+    "security": 0.72,
+    "justice": 0.629993,
+    "loyalty": 0.68,
+    "honesty": 0.574796,
+    "competence": 0.827687,
+    "growth": 0.569228,
+    "creativity": 0.521147,
+    "legacy": 0.567691
+   },
+   "biases": {
+    "negativity_bias": 0.718527,
+    "threat_vigilance": 0.58,
+    "positivity_offset": 0.74374,
+    "confirmation_bias": 0.709114,
+    "hostile_attribution": 0.423585,
+    "benevolent_attribution": 0.754521,
+    "mood_congruent_memory": 0.566775,
+    "peak_end_rule": 0.821564,
+    "rosy_retrospection": 0.629033,
+    "self_serving_bias": 0.551143,
+    "fundamental_attribution": 0.569471,
+    "in_group_bias": 0.66,
+    "authority_bias": 0.690303,
+    "projection_bias": 0.584149
+   },
+   "world_beliefs": {
+    "trust_people": 0.687252,
+    "relationship_stability": 0.70114,
+    "effort_pays_off": 0.660552,
+    "authority_reliability": 0.42,
+    "conflict_danger": 0.6,
+    "ambiguity_intolerance": 0.834783,
+    "locus_of_control": 0.641764,
+    "openness_to_experience": 0.514177
+   },
+   "baseline_affect": {
+    "fluid.喜悦": 0.248,
+    "fluid.愤怒": 0.025,
+    "fluid.恐惧": 0.225,
+    "fluid.信任": 0.5475,
+    "fluid.疏离": 0.2575,
+    "fluid.张力": 0.283603,
+    "fluid.愧疚": 0.0,
+    "fluid.羞耻": 0.025,
+    "mood.愉悦": 0.5,
+    "mood.精力": 0.7,
+    "mood.紧张": 0.3,
+    "self_esteem": 0.581206,
+    "excitation": 0.431603,
+    "latent_pressure": 0.0,
+    "cognitive_dissonance": 0.0,
+    "memory_traces": 0.0
+   }
+  }
+ ]
+}

@@ -8,7 +8,7 @@ __pycache__/
 # 世界名片是运行期产物（世界密钥每次启动重签），不入库
 world_card.json
 # 生图原始素材与备份（体积大、可再生；只入库 make_assets.py 产出的 demo/assets/）
-demo/assets_src/
+Enlil Continent/assets-src/
 # 走查比对截图（单张 30-40MB，可再生：render_ui_previews / map_shot；不入库）
 demo/map_*.png
 demo/gt_*.png
@@ -24,4 +24,20 @@ demo/shot_*.png
 # 本地工具链与 3D 中间产物（Blender 发行包/解压目录、Hyper3D 生成中间件；体积巨大、非仓库内容）
 tools/blender/
 tools/blender-*.zip
-generated-3d/
+Enlil Continent/models-3d/
+# Godot 工程缓存（.godot/ 由引擎首次运行自动生成，可再生）
+.godot/
+# AI 工具的本地状态目录（.agents/ 内含 api-keys.json 真实密钥，绝不入库）
+.agents/
+.claude/
+.codex-attachments/
+skills-lock.json
+# 走查日志与截图（可再生，不入库；仓库内文档以 logs/xxx.png 文字引用，不依赖文件入库）
+logs/
+# 预览产物（可再生，不入库）
+demo/vn_preview/
+demo/_*.png
+# 人格生成的分片中间件（最终产物是 demo/seed/agents-*.json）
+demo/seed/_*.json
+# 特效视频探测产物（一次性验证文件，不入库）
+Enlil Continent/assets-py/fx_test/

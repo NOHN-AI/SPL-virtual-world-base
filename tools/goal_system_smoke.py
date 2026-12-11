@@ -65,11 +65,15 @@ def types_of(created):
 # 一、纪律断言
 # ============================================================
 print("\n=== 一、触发表与纪律 ===")
-check("十类触发表与 HLD §3.4 一致（战斗 v1 增补切磋/元素共鸣）",
+check("十七类触发表与 HLD §3.4 一致（战斗 v1 增补切磋/元素共鸣；2026-11-29 增补 NPC 发起五类；"
+      "2026-12-05 增补基础剑术熟练度）",
       GoalGenerator.RULES == ("seek_sustenance", "help_npc", "relocate",
                               "complete_trade", "build_home", "create_work",
                               "handle_legacy", "aid_friend",
-                              "sparring_duel", "element_resonance"),
+                              "sparring_duel", "element_resonance",
+                              "npc_request_item", "npc_couple_home", "npc_grudge",
+                              "npc_lonely", "monster_threat", "npc_memory_echo",
+                              "sword_drill"),
       "rules=%d" % len(GoalGenerator.RULES))
 check("触发器注册表覆盖全部类型",
       set(GoalGenerator._TRIGGERS.keys()) == set(GoalGenerator.RULES))
@@ -236,9 +240,10 @@ gen.check(w)
 a0.alive = False
 a0.state = AgentState.DEAD
 tr = gen.update(w)
-check("目标 NPC 死亡 → FAILED 且记录原因",
-      len(tr) == 1 and tr[0]["status"] == "failed"
-      and "死亡" in tr[0]["reason"], tr[0]["reason"])
+check("目标 NPC 死亡 → 相关目标全部 FAILED 且记录原因",
+      len(tr) >= 1 and all(t["status"] == "failed" for t in tr)
+      and any("死亡" in t["reason"] for t in tr),
+      "transitions=%s" % [(t["gtype"], t["reason"]) for t in tr])
 
 w, p = fresh_world(303)
 p.needs["physiology"] = 15.0
@@ -406,7 +411,7 @@ check("同 seed 两次运行：世界状态哈希一致", _s1 == _s2)
 # 七、真栈世界集成（RealWorld + 生成器 + 25 维审计仍全过）
 # ============================================================
 print("\n=== 七、真栈世界集成 ===")
-from demo.real_virtual_world import RealWorld     # noqa: E402
+from 红尘泪.real_virtual_world import RealWorld     # noqa: E402
 from audit_engine import AuditReport              # noqa: E402
 
 _rw = RealWorld(WorldConfig(world_size=24, initial_agents=8, initial_resources=24,
@@ -485,20 +490,26 @@ check("居民同领 UBI（tick 10 后 +10）", abs(p1.wealth - _w0 - 10.0) < 1e-
 check("UBI 后守恒仍成立", _eco.conservation_holds())
 
 p1.gain_xp("body", 40)
-check("体能 40 XP → 锁定体能条（无剑阶，单主轨）",
-      p1.body_xp >= 40 and not hasattr(p1, "body_rank"))
+check("体能线独立升阶：40 XP 不足一阶（RANK_XP[1]=250，body_rank 仍 1）",
+      p1.body_xp >= 40 and p1.body_rank == 1, "body_xp=%.1f rank=%d" % (p1.body_xp, p1.body_rank))
 p1.gain_xp("magic", 120)
-check("魔力 120 XP → 主轨 3 阶（术士）", p1.magic_rank == 3
-      and p1.MAGIC_TITLES[3] == "术士")
+check("魔核线独立升阶：120 XP 不足一阶（magic_rank 仍 1）", p1.magic_rank == 1,
+      "magic_xp=%.1f rank=%d" % (p1.magic_xp, p1.magic_rank))
 p1.gain_xp("soul", 40)
-check("灵魂轨并入主轨：soul XP 直入 magic_xp（soul 字段已删）",
-      p1.magic_xp >= 170 and not hasattr(p1, "soul_strength"))
-_amt = p1.cuit()
-check("淬体：锁定体能条 1:1 淬入主轨并清零",
-      _amt > 0 and p1.body_xp == 0 and p1.magic_xp > 200)
-check("位阶称谓单主轨（含路线后缀）",
-      "术士" in p1.rank_title() and "法师" in p1.rank_title())
-check("升阶回满：魔力池 = 上限 100+20×(阶位-1)", p1.mana == p1.mana_max() == 140.0,
+check("灵魂轨并入魔核线：soul XP 直入 magic_xp（soul 字段已删）",
+      p1.magic_xp >= 160 and not hasattr(p1, "soul_strength"),
+      "magic_xp=%.1f" % p1.magic_xp)
+_bx = p1.body_xp
+p1.inventory["beast_blood"] = 1
+p1.blood_stages = [3]
+_lbl, _amt = p1.refine()
+check("精血炼化：3 阶精血按 12×阶位 进体能线（体能线唯一来源）",
+      _amt == 36.0 and p1.body_xp > _bx and p1.inventory.get("beast_blood", 0) == 0,
+      "label=%s xp=%.1f" % (_lbl, _amt))
+check("位阶称谓三线并列（含路线后缀）",
+      "剑士" in p1.rank_title() and "法师" in p1.rank_title(),
+      p1.rank_title())
+check("魔力池上限 = 100+20×(魔核阶-1)（1 阶=100）", p1.mana <= p1.mana_max() == 100.0,
       "mana=%.1f max=%.1f" % (p1.mana, p1.mana_max()))
 
 w3, p3 = fresh_world(502)
@@ -516,11 +527,14 @@ check("创作不再产 XP（用户口径）", aid3 is not None and p3.magic_xp =
 p3.inventory["beast_blood"] = 1
 _b1 = p3.body_xp
 _rn, _ra = p3.refine()
-check("炼化魔兽精血 → 体能 +30（体质改造）",
-      _rn == "魔兽精血" and p3.body_xp >= _b1 + 30 and p3.inventory.get("beast_blood", 0) == 0)
+check("炼化魔兽精血 → 体能 +12×阶位（2026-11-30 口径：不再一炼升阶）",
+      str(_rn).startswith("魔兽精血") and _ra == 12.0 and p3.body_xp >= _b1 + 12
+      and p3.inventory.get("beast_blood", 0) == 0,
+      "label=%s xp=%.1f" % (_rn, _ra))
 p3.inventory["dragon_blood"] = 1
-p3.refine()
-check("炼化龙血 → 体能 +120（强大生物级）", p3.body_xp >= _b1 + 150)
+_rn2, _ra2 = p3.refine()
+check("炼化龙血 → 体能 +45（稀有上限）", _ra2 == 45.0 and p3.body_xp >= _b1 + 57,
+      "label=%s xp=%.1f" % (_rn2, _ra2))
 # 魔晶：第四路回魔
 w3.resources.append({"type": "crystal", "pos": (5, 6), "amount": 5, "regen_rate": 0.2})
 p3.fx, p3.fy = 5.0, 6.0
@@ -544,21 +558,23 @@ _sx0, _sr0, _sm0 = p5.sword_xp, p5.sword_rank, p5.mana
 check("呼吸法可启动（剑士路线）", p5.start_breathe() is True)
 for _ in range(p5.BREATHE_TICKS):
     p5._cultivate_step()
-check("呼吸法 → 魔力环(剑士位阶)成长，且消耗魔力",
-      p5.sword_xp > _sx0 and p5.sword_rank > _sr0 and p5.mana < _sm0)
+check("呼吸法 → 魔力环 XP 成长，且消耗魔力（20 XP 不足一阶，位阶不变）",
+      p5.sword_xp > _sx0 and p5.mana < _sm0 and p5.sword_rank == _sr0,
+      "sword_xp %.1f→%.1f mana %.1f→%.1f" % (_sx0, p5.sword_xp, _sm0, p5.mana))
 # 技能不再随路线分岔（用户口径 2026-11-17）
 check("技能不随路线分岔：两系技能均可（主轨位阶解锁）",
       "spell" in p3.skill_loadout() and "sword" in p3.skill_loadout()
       and "spell" in p5.skill_loadout() and "sword" in p5.skill_loadout())
-# 成长线按位阶解锁（起手线可用，主轨 2 阶解锁第二线 → 后期可三线并行）
+# 三线并行（用户口径 2026-11-18）：冥想/呼吸法/精血炼化起手即可用，无路线分岔、无 UNLOCK_RANK
 w6, p6 = fresh_world(505)
-check("成长线解锁：法师起手可冥想、1 阶时呼吸法未解锁",
-      p6.can_meditate() and not p6.can_breathe() and p6.UNLOCK_RANK == 2)
-check("成长线解锁：剑士起手可呼吸法、1 阶时冥想未解锁",
-      p5.can_breathe() and not p5.can_meditate())
-p6.magic_rank = 2
-check("成长线解锁：主轨 2 阶后解锁第二线（三线并行可用）",
-      p6.can_meditate() and p6.can_breathe() and p6.can_refine())
+check("三线并行：冥想起手可启动（不锁路线）", p6.start_meditate() is True
+      and not hasattr(p6, "UNLOCK_RANK") and not hasattr(p6, "can_meditate"))
+p6.meditate_left = 0
+p6.mana = p6.BREATHE_MANA_COST - 1.0
+check("三线并行：呼吸法在魔力不足时拒绝启动", p6.start_breathe() is False)
+p6.mana = 100.0
+check("三线并行：呼吸法补足魔力后可启动", p6.start_breathe() is True)
+check("三线并行：无精血时炼化返回空", p6.refine() == (None, 0.0))
 
 # 效果接线抽查：energy_cost 与 deadline_bonus（公示即执行）
 w4, p4 = fresh_world(503)
@@ -665,8 +681,7 @@ def _story_act(w, p, eng):
         cur = p.magic_rank              # 单主轨（第二批）：kind 仅作剧情标签
         if cur < c["target"]:
             if c["kind"] == "body":
-                p.body_xp += 200        # 体能条锁定：灌能后淬体直入主轨
-                p.cuit()
+                p.gain_xp("body", 200)   # 三线并行：体能线直接进 XP（旧版 body_xp+cuit() 已废）
             else:
                 _do_craft()
     elif m == "wealth_reach":
@@ -868,7 +883,7 @@ check("同 seed 两次运行：时间线摘要逐字节一致", _dg1 == _dg2, "d
 check("同 seed 两次运行：世界状态哈希逐字节一致", _sh1 == _sh2)
 
 # 9.8 真栈世界全栈装配（RealStoryWorld = RealWorld + 目标层 + 剧情层）
-from demo.real_virtual_world import RealStoryWorld    # noqa: E402
+from 红尘泪.real_virtual_world import RealStoryWorld    # noqa: E402
 
 _rsw = RealStoryWorld(WorldConfig(world_size=24, initial_agents=8, initial_resources=24,
                                   initial_buildings=2, seed=33),
@@ -913,10 +928,20 @@ check("同 seed 切磋结算逐字节一致（零 RNG）",
 _duel_n = len([e for e in _wd1.event_log if e.etype == EventType.DUEL])
 check("DUEL 事件入事件流（目标/剧情层可复算）",
       _duel_n == 1, "事件=%d" % _duel_n)
-check("技能树分岔：一阶即有本路线技能（剑士=木剑式）",
+from demo import vocations as voc_smoke          # noqa: E402
+check("剑法准入：1 阶只有贴身式（最高=蓄雷剑），投射需 6 阶、意境需 8 阶",
       _pd1.best_skill() is not None
-      and _pd1.skill_loadout().get("sword", {}).get("name") == "木剑式",
+      and _pd1.skill_loadout().get("sword", {}).get("name") == "蓄雷剑"
+      and not voc_smoke.sword_available(
+          next(s for s in voc_smoke.SWORD_ARTS if s["name"] == "闪光剑法"), 1, "光", False)
+      and not voc_smoke.sword_available(
+          next(s for s in voc_smoke.SWORD_ARTS if s["name"] == "裂空斩"), 6, "", False),
       "loadout=%s" % sorted(_pd1.skill_loadout().keys()))
+check("奥能：任一线 8 阶后魔力池改称奥能且扩容（8 阶=240）",
+      _pd1.is_aoneng() is False and _pd1.mana_max() == 100.0
+      and (setattr(_pd1, "sword_rank", 8) or _pd1.is_aoneng() is True)
+      and _pd1.mana_max() == 240.0 and _pd1.mana_label() == "奥能")
+setattr(_pd1, "sword_rank", 1)
 _pd1.vocation_effects["blood_drain"] = 0.5
 _r3 = _wd1.resolve_duel(_pd1, _wd1.agents[1] if len(_wd1.agents) > 1
                         else _wd1.agents[0])
@@ -926,6 +951,9 @@ check("吸血特性战斗接线（命中按伤害比例回复）",
 _qx = _SQX(sid="T1", qkey="t1", title="t", lore="", faction="knights", stage=0,
            mechanic="duel_win", created_tick=0, deadline_tick=999,
            ctx=_bctxx(_pd1, _wd1, "knights", {"mechanic": "duel_win"}, 0))
+# 熟练度 0 时剑法只发挥 15%（设计值待用户确认），新号打不过同级居民——
+# 这里给一个"练过一阵"的熟练度，否则这条判据根本走不到"胜"分支。
+_pd1.sword_prof = 40.0
 _tgtq = _wd1.find_agent(_qx.ctx.get("npc_aid"))
 if _tgtq is not None:
     _wd1.resolve_duel(_pd1, _tgtq)
@@ -1002,12 +1030,19 @@ check("世界事件调度同 seed 逐项一致（零 RNG）",
       [(x["id"],x["until"]) for x in _wd8.world_events]
       ==[(x["id"],x["until"]) for x in _wd8b.world_events])
 from demo.virtual_world import _lore_visible as _lv, _lore_cycle_stay as _lcs   # noqa: E402
-_vis=[t for t in range(0,30000) if _lv("iris",t)]
-check("传说现身：个体低概率（在场占比≈stay/cycle 且远低于常驻）",
-      0<len(_vis)<30000*0.07 and _lcs("iris")[0]>=9000 and _lcs("iris")[1]<700,
-      "现身=%d/30000 周期=%d 在场=%d"%(len(_vis),_lcs("iris")[0],_lcs("iris")[1]))
+from demo.virtual_world import _LORE_ERA                                       # noqa: E402
+_scan=600000
+_vis=[t for t in range(0,_scan) if _lv("iris",t)]
+check("传说现身：只在本人纪元（伊莉丝=阿尔法纪，start_tick=5000）",
+      _LORE_ERA.get("iris")=="alpha" and all(t>=5000 for t in _vis),
+      "现身=%d 最早=%s"%(len(_vis), min(_vis) if _vis else None))
+check("传说现身：个体极低频（在场占比远低于 1%）",
+      len(_vis)<_scan*0.01 and _lcs("iris")[0]>=216000 and _lcs("iris")[1]<=300,
+      "现身=%d/%d 周期=%d 在场=%d"%(len(_vis),_scan,_lcs("iris")[0],_lcs("iris")[1]))
+check("传说现身：跨纪元人物不出现在阿尔法纪（艾德里克=魔法学院纪）",
+      not _lv("edric",_scan-1))
 check("传说现身：同 key 确定性（零 RNG 复现）",
-      [t for t in range(0,30000) if _lv("iris",t)]==_vis)
+      [t for t in range(0,_scan) if _lv("iris",t)]==_vis)
 check("世界事件表确定性（WORLD_EVENTS 常量）",
       len(_WEL)==5 and all(e["interval"]>0 and 0<=e["phase"]<e["interval"] for e in _WEL))
 _wc1.agents[0].inventory["food"]=2

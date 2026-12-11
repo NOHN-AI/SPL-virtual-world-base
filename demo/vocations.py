@@ -304,35 +304,247 @@ AWAKEN_RATE = 0.10 * MAGE_POPULATION_SHARE
 
 
 # ------------------------------------------------------------
-# 技能双轨（战斗 v1）：技能=魔法或剑法——体阶解锁剑法（耗精力），
-# 法阶解锁魔法（耗魔力）。直接操控元素力**不入公共技能表**：
-# 世界观中能直接操控元素力者极罕（「元素」魔力特性持有者 ≈0.36%，
-# bug 级强者），禀赋元素仅作法术风味调制（结算层 +5%）。
-# 纯数据零 RNG；power 为基准威力，结算层乘 位阶/职阶加成。
+# 技能双轨（用户口径 2026-12-05 修订）
+#   魔法：八元素 × 九阶，每阶每系至少一条（72 条）+ 一条非元素基础技。
+#         element = 该法术所属元素系；effect = 战斗扩展通道（见 EFFECT_RULES）。
+#         阶位由魔核强度线解锁，耗魔力。
+#   剑法：**无位阶**。全部从开局可用，威力差异只来自技法本身与
+#         「基础剑术熟练度」（player.sword_prof，任务可练）。耗精力。
+# 纯数据零 RNG；power 为基准威力，结算层再乘 位阶/职阶/熟练度加成。
+#
+# 元素口径锚点见本文件 ELEMENT_NOTES：光系缺控场、暗系无硬防、地系缺机动、
+# 风系无硬防、水系不设控场；**治愈类主动技一个都不设**（水/光/木/雷的治愈
+# 功能只留在被动侧 regen_bonus / 草药 / 治愈师）。
+# 火系每条都依赖外部可燃介质（ELEMENT_NOTES["火"]），世界侧尚无"介质"概念，
+# 落地时按 FUEL_ELEMENTS 标注，待战斗扩展第二期补介质判定。
 # ------------------------------------------------------------
-SWORD_ARTS = [
-    {"name": "木剑式",   "rank": 1, "power": 10, "cost": 6},
-    {"name": "连斩",     "rank": 3, "power": 18, "cost": 10},
-    {"name": "破甲击",   "rank": 5, "power": 28, "cost": 15},
-    {"name": "剑气斩",   "rank": 7, "power": 42, "cost": 22},
-    {"name": "剑域",     "rank": 9, "power": 60, "cost": 30},
-]
+FUEL_ELEMENTS = ("火",)
+
+# effect → (自身伤害倍率, 自身承伤倍率, 耗能返还比例, 备注)
+# 全部确定性，零 RNG：效果只改倍率，不掷骰子。
+EFFECT_RULES = {
+    "伤": (1.00, 1.00, 0.00, "纯伤害"),
+    "盾": (0.60, 0.40, 0.00, "自身减伤"),
+    "控": (0.80, 0.30, 0.00, "压制对手还击"),
+    "隐": (0.70, 0.00, 0.00, "不挨还击"),
+    "感": (0.90, 0.50, 0.00, "先手索敌，还击减半"),
+    "机": (0.70, 0.50, 0.00, "机动规避"),
+    "续": (0.80, 1.00, 0.50, "耗能返还一半"),
+    "增": (0.50, 1.00, 0.00, "本次减半，下一次施放伤害 +50%"),
+    "屏": (0.60, 0.20, 0.00, "屏蔽：大幅减伤"),
+}
+
+# ---- 魔法：72 条（八系 × 九阶）+ 非元素基础技 ----
 MAGIC_SPELLS = [
-    {"name": "魔力弹",   "rank": 1, "power": 9,  "cost": 6},
-    {"name": "魔光束",   "rank": 3, "power": 16, "cost": 10},
-    {"name": "聚能炮",   "rank": 5, "power": 26, "cost": 16},
-    {"name": "连锁咒",   "rank": 7, "power": 40, "cost": 24},
-    {"name": "禁咒·星陨", "rank": 9, "power": 58, "cost": 34},
+    # 阶 1
+    {"name": "魔力弹",   "element": "",   "rank": 1, "power": 9,  "cost": 5,  "effect": "伤"},
+    {"name": "水弹",     "element": "水", "rank": 1, "power": 8,  "cost": 5,  "effect": "伤"},
+    {"name": "照明弹",   "element": "光", "rank": 1, "power": 8,  "cost": 5,  "effect": "感"},
+    {"name": "缠藤",     "element": "木", "rank": 1, "power": 8,  "cost": 5,  "effect": "控"},
+    {"name": "静电触",   "element": "雷", "rank": 1, "power": 8,  "cost": 5,  "effect": "伤"},
+    {"name": "匿影",     "element": "暗", "rank": 1, "power": 8,  "cost": 5,  "effect": "隐"},
+    {"name": "碎石",     "element": "地", "rank": 1, "power": 8,  "cost": 5,  "effect": "伤"},
+    {"name": "升力场",   "element": "风", "rank": 1, "power": 8,  "cost": 5,  "effect": "机"},
+    {"name": "引火",     "element": "火", "rank": 1, "power": 8,  "cost": 5,  "effect": "伤"},
+    # 阶 2
+    {"name": "水幕",     "element": "水", "rank": 2, "power": 13, "cost": 8,  "effect": "盾"},
+    {"name": "光刃",     "element": "光", "rank": 2, "power": 13, "cost": 8,  "effect": "伤"},
+    {"name": "催生",     "element": "木", "rank": 2, "power": 13, "cost": 8,  "effect": "续"},
+    {"name": "蓄电",     "element": "雷", "rank": 2, "power": 13, "cost": 8,  "effect": "续"},
+    {"name": "声学静默", "element": "暗", "rank": 2, "power": 13, "cost": 8,  "effect": "隐"},
+    {"name": "土刺",     "element": "地", "rank": 2, "power": 13, "cost": 8,  "effect": "伤"},
+    {"name": "风刃",     "element": "风", "rank": 2, "power": 13, "cost": 8,  "effect": "伤"},
+    {"name": "火星",     "element": "火", "rank": 2, "power": 13, "cost": 8,  "effect": "伤"},
+    # 阶 3
+    {"name": "雾隐",     "element": "水", "rank": 3, "power": 18, "cost": 10, "effect": "隐"},
+    {"name": "魔光束",   "element": "光", "rank": 3, "power": 18, "cost": 10, "effect": "伤"},
+    {"name": "麻痹花粉", "element": "木", "rank": 3, "power": 18, "cost": 10, "effect": "控"},
+    {"name": "磁感索敌", "element": "雷", "rank": 3, "power": 18, "cost": 10, "effect": "感"},
+    {"name": "遮蔽",     "element": "暗", "rank": 3, "power": 18, "cost": 10, "effect": "控"},
+    {"name": "土壁",     "element": "地", "rank": 3, "power": 18, "cost": 10, "effect": "盾"},
+    {"name": "湍流伪装", "element": "风", "rank": 3, "power": 18, "cost": 10, "effect": "隐"},
+    {"name": "引燃",     "element": "火", "rank": 3, "power": 18, "cost": 10, "effect": "伤"},
+    # 阶 4
+    {"name": "冰针",     "element": "水", "rank": 4, "power": 23, "cost": 12, "effect": "伤"},
+    {"name": "光电脉冲", "element": "光", "rank": 4, "power": 23, "cost": 12, "effect": "伤"},
+    {"name": "毒藤",     "element": "木", "rank": 4, "power": 23, "cost": 12, "effect": "伤"},
+    {"name": "雷击",     "element": "雷", "rank": 4, "power": 23, "cost": 12, "effect": "伤"},
+    {"name": "暗幕",     "element": "暗", "rank": 4, "power": 23, "cost": 12, "effect": "控"},
+    {"name": "陷足",     "element": "地", "rank": 4, "power": 23, "cost": 12, "effect": "控"},
+    {"name": "声学扰乱", "element": "风", "rank": 4, "power": 23, "cost": 12, "effect": "控"},
+    {"name": "助燃",     "element": "火", "rank": 4, "power": 23, "cost": 12, "effect": "增"},
+    # 阶 5
+    {"name": "水压刃",   "element": "水", "rank": 5, "power": 28, "cost": 15, "effect": "伤"},
+    {"name": "光学迷彩", "element": "光", "rank": 5, "power": 28, "cost": 15, "effect": "隐"},
+    {"name": "生长缠绕", "element": "木", "rank": 5, "power": 28, "cost": 15, "effect": "控"},
+    {"name": "电磁护盾", "element": "雷", "rank": 5, "power": 28, "cost": 15, "effect": "盾"},
+    {"name": "辐射屏蔽", "element": "暗", "rank": 5, "power": 28, "cost": 15, "effect": "屏"},
+    {"name": "晶刺",     "element": "地", "rank": 5, "power": 28, "cost": 15, "effect": "伤"},
+    {"name": "气压场",   "element": "风", "rank": 5, "power": 28, "cost": 15, "effect": "控"},
+    {"name": "火焰鞭",   "element": "火", "rank": 5, "power": 28, "cost": 15, "effect": "伤"},
+    # 阶 6
+    {"name": "潜流",     "element": "水", "rank": 6, "power": 34, "cost": 18, "effect": "隐"},
+    {"name": "聚能炮",   "element": "光", "rank": 6, "power": 34, "cost": 18, "effect": "伤"},
+    {"name": "腐朽侵蚀", "element": "木", "rank": 6, "power": 34, "cost": 18, "effect": "伤"},
+    {"name": "连锁咒",   "element": "雷", "rank": 6, "power": 34, "cost": 18, "effect": "伤"},
+    {"name": "视野剥夺", "element": "暗", "rank": 6, "power": 34, "cost": 18, "effect": "控"},
+    {"name": "岩障",     "element": "地", "rank": 6, "power": 34, "cost": 18, "effect": "盾"},
+    {"name": "压差刃",   "element": "风", "rank": 6, "power": 34, "cost": 18, "effect": "伤"},
+    {"name": "爆燃",     "element": "火", "rank": 6, "power": 34, "cost": 18, "effect": "伤"},
+    # 阶 7
+    {"name": "水镜",     "element": "水", "rank": 7, "power": 40, "cost": 21, "effect": "感"},
+    {"name": "光压壁",   "element": "光", "rank": 7, "power": 40, "cost": 21, "effect": "盾"},
+    {"name": "菌毯",     "element": "木", "rank": 7, "power": 40, "cost": 21, "effect": "控"},
+    {"name": "静电力场", "element": "雷", "rank": 7, "power": 40, "cost": 21, "effect": "控"},
+    {"name": "静默域",   "element": "暗", "rank": 7, "power": 40, "cost": 21, "effect": "控"},
+    {"name": "晶壁",     "element": "地", "rank": 7, "power": 40, "cost": 21, "effect": "盾"},
+    {"name": "飓风",     "element": "风", "rank": 7, "power": 40, "cost": 21, "effect": "伤"},
+    {"name": "燎原",     "element": "火", "rank": 7, "power": 40, "cost": 21, "effect": "控"},
+    # 阶 8
+    {"name": "高压射流", "element": "水", "rank": 8, "power": 46, "cost": 25, "effect": "伤"},
+    {"name": "波动冲击", "element": "光", "rank": 8, "power": 46, "cost": 25, "effect": "伤"},
+    {"name": "形态干预", "element": "木", "rank": 8, "power": 46, "cost": 25, "effect": "控"},
+    {"name": "雷暴",     "element": "雷", "rank": 8, "power": 46, "cost": 25, "effect": "伤"},
+    {"name": "深层遮蔽", "element": "暗", "rank": 8, "power": 46, "cost": 25, "effect": "隐"},
+    {"name": "地脉抬升", "element": "地", "rank": 8, "power": 46, "cost": 25, "effect": "控"},
+    {"name": "气旋",     "element": "风", "rank": 8, "power": 46, "cost": 25, "effect": "控"},
+    {"name": "熔流",     "element": "火", "rank": 8, "power": 46, "cost": 25, "effect": "伤"},
+    # 阶 9
+    {"name": "寒潮",     "element": "水", "rank": 9, "power": 55, "cost": 30, "effect": "伤"},
+    {"name": "天光",     "element": "光", "rank": 9, "power": 55, "cost": 30, "effect": "伤"},
+    {"name": "林域",     "element": "木", "rank": 9, "power": 55, "cost": 30, "effect": "控"},
+    {"name": "天雷",     "element": "雷", "rank": 9, "power": 55, "cost": 30, "effect": "伤"},
+    {"name": "无光域",   "element": "暗", "rank": 9, "power": 55, "cost": 30, "effect": "控"},
+    {"name": "星陨",     "element": "地", "rank": 9, "power": 55, "cost": 30, "effect": "伤"},
+    {"name": "大气坍缩", "element": "风", "rank": 9, "power": 55, "cost": 30, "effect": "伤"},
+    {"name": "焚野",     "element": "火", "rank": 9, "power": 55, "cost": 30, "effect": "伤"},
 ]
 
+# ---- 剑法：25 式，一套一个名字（用户口径 2026-12-05）----
+# kind 三类，决定准入门槛（门槛用本世界自己的魔力环位阶称谓，见 virtual_world.SWORD_TITLES：
+#   1-5 阶=剑士，6 阶=大师，7 阶=剑尊，8 阶=剑圣，9 阶=剑帝，10 阶=半神）：
+#   贴身：无门槛，人人可练。
+#   投射：门槛 6 阶「大师」，且须本人元素系与剑法同系，**或已凝奥能**（任一线 ≥8 阶）。
+#   意境：门槛 8 阶「剑圣」，无元素要求，属领悟而非练习。
+# 注意：《红尘泪》(红尘泪/hongchenlei.py) 的九品→仙绝是**另一个世界**（大央帝朝）的武道阶梯，
+#       不得拿来解释本世界的「大师/剑圣」。
+SWORD_ARTS = [
+    # 基础（贴身，无门槛）
+    {"name": "木剑式",   "element": "",   "kind": "贴身", "power": 10, "cost": 6,  "hits": 1, "threshold": 0,
+     "desc": "入门架势，谁都练过"},
+    # 水
+    {"name": "波涛剑",   "element": "水", "kind": "贴身", "power": 44, "cost": 16, "hits": 3, "threshold": 0,
+     "desc": "借腰力连出三斩，斩斩相衔"},
+    {"name": "潮回剑",   "element": "水", "kind": "贴身", "power": 34, "cost": 12, "hits": 1, "threshold": 0,
+     "desc": "退步卸开一击，顺势反撩"},
+    {"name": "雾隐剑",   "element": "水", "kind": "贴身", "power": 30, "cost": 11, "hits": 1, "threshold": 0,
+     "desc": "贴身短刺，借水雾遮形"},
+    # 光
+    {"name": "闪光剑法", "element": "光", "kind": "投射", "power": 50, "cost": 18, "hits": 8, "threshold": 6,
+     "desc": "极短时间内连出满手光剑，化作密集光线射向对手"},
+    {"name": "曦线剑",   "element": "光", "kind": "贴身", "power": 40, "cost": 14, "hits": 1, "threshold": 0,
+     "desc": "蓄于剑尖的单点突刺"},
+    {"name": "折光剑",   "element": "光", "kind": "贴身", "power": 28, "cost": 10, "hits": 1, "threshold": 0,
+     "desc": "虚晃半步骗开重心再斩"},
+    # 木
+    {"name": "枯荣剑",   "element": "木", "kind": "贴身", "power": 46, "cost": 16, "hits": 2, "threshold": 0,
+     "desc": "先守满一拍，再全力一击"},
+    {"name": "荆棘剑",   "element": "木", "kind": "贴身", "power": 36, "cost": 13, "hits": 1, "threshold": 0,
+     "desc": "带倒钩的划斩，伤口难合"},
+    {"name": "缠藤剑",   "element": "木", "kind": "贴身", "power": 32, "cost": 12, "hits": 1, "threshold": 0,
+     "desc": "以剑脊贴住对方兵器锁拿"},
+    # 雷
+    {"name": "雷光剑",   "element": "雷", "kind": "投射", "power": 48, "cost": 17, "hits": 3, "threshold": 6,
+     "desc": "剑光随身形射出，三度贯穿"},
+    {"name": "蓄雷剑",   "element": "雷", "kind": "贴身", "power": 56, "cost": 20, "hits": 1, "threshold": 0,
+     "desc": "举剑过顶蓄力重劈"},
+    {"name": "连雷剑",   "element": "雷", "kind": "贴身", "power": 42, "cost": 15, "hits": 3, "threshold": 0,
+     "desc": "三度短促连刺"},
+    # 暗
+    {"name": "无声剑",   "element": "暗", "kind": "贴身", "power": 38, "cost": 14, "hits": 1, "threshold": 0,
+     "desc": "收尽势音的暗杀直刺"},
+    {"name": "夜障剑",   "element": "暗", "kind": "贴身", "power": 34, "cost": 12, "hits": 1, "threshold": 0,
+     "desc": "扬灰遮目后撩斩"},
+    {"name": "掩影剑",   "element": "暗", "kind": "贴身", "power": 30, "cost": 11, "hits": 1, "threshold": 0,
+     "desc": "借影位移的侧身斩"},
+    # 地
+    {"name": "裂地剑",   "element": "地", "kind": "投射", "power": 54, "cost": 19, "hits": 2, "threshold": 6,
+     "desc": "下劈震出的地浪沿地面扑向对手"},
+    {"name": "崩岩剑",   "element": "地", "kind": "贴身", "power": 48, "cost": 18, "hits": 1, "threshold": 0,
+     "desc": "以剑脊砸击甲面"},
+    {"name": "磐剑",     "element": "地", "kind": "贴身", "power": 26, "cost": 10, "hits": 1, "threshold": 0,
+     "desc": "压稳下盘硬接，反震对方虎口"},
+    # 风
+    {"name": "涡风剑",   "element": "风", "kind": "贴身", "power": 52, "cost": 18, "hits": 4, "threshold": 0,
+     "desc": "连续旋身扫斩"},
+    {"name": "轻身剑",   "element": "风", "kind": "贴身", "power": 36, "cost": 13, "hits": 1, "threshold": 0,
+     "desc": "借升力的跃起下斩"},
+    {"name": "湍流剑",   "element": "风", "kind": "贴身", "power": 30, "cost": 11, "hits": 1, "threshold": 0,
+     "desc": "步迹乱其节奏的近身换向"},
+    # 火
+    {"name": "飞焰剑",   "element": "火", "kind": "投射", "power": 46, "cost": 17, "hits": 4, "threshold": 6,
+     "desc": "泼出灯油点燃，火点散射向对手"},
+    {"name": "燎刃剑",   "element": "火", "kind": "贴身", "power": 40, "cost": 15, "hits": 1, "threshold": 0,
+     "desc": "剑身贴油布引燃再挥"},
+    {"name": "灼骨剑",   "element": "火", "kind": "贴身", "power": 34, "cost": 13, "hits": 1, "threshold": 0,
+     "desc": "贴身短刺，创口灼痛难用力"},
+    # 意境（无元素，领悟）
+    {"name": "裂空斩",   "element": "",   "kind": "意境", "power": 60, "cost": 21, "hits": 1, "threshold": 8,
+     "desc": "字面意义的切裂空间；剑圣以上才能领悟，练是练不出来的"},
+]
 
-def current_skill(rank, table):
-    """该轨当前可用的最高阶技能（阶不足返回 None；表按 rank 升序给出）。"""
+# 基础剑术熟练度：0-100。剑法无位阶，所以威力由熟练度决定能"发挥出几成"：
+#   熟练度 0 → 只发挥 15%（再好的招式也打不出威力），100 → 100% 全力。
+SWORD_PROF_MAX = 100.0
+SWORD_PROF_FLOOR = 0.15
+
+# 奥能：任一线达到 8 阶后替代魔力的上位能量（用户口径 2026-12-05）。
+# 本世界 8 阶的称谓正是「剑圣」（魔力环线）/「圣者」（魔核线），与此吻合。
+AONENG_RANK = 8
+
+
+def current_spell(rank, element=None):
+    """该魔核阶可用的最高阶法术。element 给定时，同阶优先取本人元素系。"""
     best = None
-    for s in table:
-        if s["rank"] <= rank and (best is None or s["rank"] > best["rank"]):
+    for s in MAGIC_SPELLS:
+        if s["rank"] > rank:
+            continue
+        if best is None:
+            best = s
+            continue
+        if s["rank"] > best["rank"]:
+            best = s
+        elif s["rank"] == best["rank"] and element and s["element"] == element:
             best = s
     return best
+
+
+def sword_available(form, sword_rank, element=None, aoneng=False):
+    """该式剑法此人能否用：贴身无门槛；投射需 6 阶 + 同元素或奥能；意境需 8 阶。"""
+    if sword_rank < form["threshold"]:
+        return False
+    if form["kind"] == "投射":
+        return bool(form["element"]) and (element == form["element"] or aoneng)
+    return True
+
+
+def best_sword(sword_rank=1, element=None, aoneng=False):
+    """自动选招：可用式里取基准威力最高（熟练度加成在结算层乘）。"""
+    pool = [s for s in SWORD_ARTS
+            if sword_available(s, sword_rank, element, aoneng)]
+    return max(pool, key=lambda s: (s["power"], s["name"])) if pool else None
+
+
+def sword_power_scale(prof):
+    """基础剑术熟练度 → 剑法威力倍率（0 熟练度只发挥 15%，满值 100%）。"""
+    p = max(0.0, min(SWORD_PROF_MAX, float(prof or 0.0)))
+    return SWORD_PROF_FLOOR + (1.0 - SWORD_PROF_FLOOR) * (p / SWORD_PROF_MAX)
+
+
+def npc_sword_prof(sword_rank):
+    """NPC 没有修炼任务：熟练度由魔力环阶位线性派生（1 阶=0，10 阶=100）。"""
+    r = max(1, min(10, int(sword_rank or 1)))
+    return SWORD_PROF_MAX * (r - 1) / 9.0
 
 
 # ------------------------------------------------------------
@@ -368,6 +580,25 @@ def draw_affinity(rng):
     if rng.random() >= AWAKEN_RATE:
         return None
     return rng.choices(AFFINITY_POOL, weights=[e["w"] for e in AFFINITY_POOL])[0]
+
+
+def _normalize_pool_weights(pool, target=1000):
+    """把权重和归一到 target（本库口径：恰为 1000，见上方注释）。
+
+    池子扩编后和会漂（实测 70 条合计 969）。按比例缩放可保持各职阶的**相对抽取率不变**，
+    残差补到权重最大的一条上，保证总和精确等于 target。纯确定性，不涉及随机。"""
+    total = sum(e["w"] for e in pool)
+    if total == target:
+        return
+    k = target / float(total)
+    for e in pool:
+        e["w"] = int(round(e["w"] * k))
+    resid = target - sum(e["w"] for e in pool)
+    if resid:
+        max(pool, key=lambda e: e["w"])["w"] += resid
+
+
+_normalize_pool_weights(VOCATION_POOL)
 
 
 def vocation_weight_sum():

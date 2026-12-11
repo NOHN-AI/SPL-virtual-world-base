@@ -95,21 +95,70 @@ p3.fx, p3.fy = float(r["pos"][0]), float(r["pos"][1])
 rt, g = p3.gather(w3)
 ok("站上资源格拾取成功（类型+数量>0）", rt is not None and g > 0)
 
+# ---- 用例 4.5：魔兽威胁闭环（追逐/受击/击杀/掉落）----
+w_m = vw.NohnWorld(vw.WorldConfig(world_size=24, initial_agents=4, initial_resources=30,
+                                  initial_buildings=1, seed=42))
+pm = w_m.add_player(route="magic")
+w_m.monsters.append(vw.Monster(pm.fx + 2, pm.fy, stage=1))
+_seen = False
+for _ in range(120):
+    w_m.tick()
+    if not _seen and pm.hp < 100.0: _seen = True
+ok("魔兽追逐攻击使玩家掉血", _seen)
+m0 = w_m.monsters[0]; m0.hp = 5.0
+r_m = w_m.resolve_duel(pm, m0, sk={"name": "普攻", "track": "sword", "rank": 1,
+                                   "power": 60.0, "cost": 0, "cost_type": "energy"})
+ok("击杀魔兽→掉落生成", r_m["killed"] and len(w_m.drops) > 0)
+
 # ---- 用例 5：战斗结算（不限位阶）与键位唯一性 ----
 w4 = vw.NohnWorld(vw.WorldConfig(world_size=24, initial_agents=4, initial_resources=30,
                                  initial_buildings=1, seed=42))
 p4 = w4.add_player(route="magic")
 t4 = [x for x in w4.agents if x.alive and x.aid != p4.pid][0]
 t4.pos.x = p4.fx + 1; t4.pos.y = p4.fy
-sk = {"name": "剑域", "track": "sword", "rank": 9, "power": 60.0, "cost": 30, "cost_type": "energy"}
+sk = {"name": "星陨", "track": "magic", "rank": 9, "power": 55.0, "cost": 30,
+      "cost_type": "magic", "element": "地", "effect": "伤"}
 r4 = w4.resolve_duel(p4, t4, sk=sk)
-ok("1 阶玩家可施放 9 阶技能（不设位阶限制）", r4 is not None and r4["dmg"] > 0)
+ok("resolve_duel 不设位阶限制（1 阶玩家也能结算 9 阶法术）", r4 is not None and r4["dmg"] > 0)
 src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "virtual_world.py"),
            encoding="utf-8").read()
 keys = __import__("re").findall(r"pygame\.K_[a-z0-9]+",
                                 src[src.find("KEYBINDS=["):src.find("KEY_ALIAS=")])
 from collections import Counter
 ok("KEYBINDS 无重复键位", [k for k, c in Counter(keys).items() if c > 1] == [])
+
+# ---- 用例 6：agent-engine 桥（跨会话持久灵魂 + 记忆涌现任务）----
+import tempfile, shutil
+import goal_system as gs
+import agent_engine_bridge as aeb
+tmpd = tempfile.mkdtemp()
+b1 = aeb.AgentEngineBridge(data_dir=tmpd)
+ok("引擎桥初始化（MemoryVault+封存可用）", b1.ok)
+b1.record("A001", 1, "trade", "与 PLAYER 做了一笔买卖", min_gap=0)
+b1.record("A001", 40, "duel", "与 PLAYER 切磋，落败", min_gap=0)
+ok("事件记忆落库（2 条，节流外）", b1.count("A001") >= 2)
+b2 = aeb.AgentEngineBridge(data_dir=tmpd)   # 模拟下次会话
+ok("跨会话召回：新桥实例仍记得", b2.count("A001") >= 2 and len(b2.recall("A001")) >= 2)
+ok("封存校验：记忆未被篡改", b2.verify("A001"))
+shutil.rmtree(tmpd, ignore_errors=True)
+
+# echo 目标：桥挂上世界 → 记忆 ≥2 的 NPC 涌现"故人重逢" → 玩家走近完成
+w_e = vw.NohnWorld(vw.WorldConfig(world_size=24, initial_agents=4, initial_resources=30,
+                                  initial_buildings=1, seed=42, ticks_per_year=vw.GUI_TPY))
+pe = w_e.add_player(route="magic")
+tb = aeb.AgentEngineBridge(data_dir=tempfile.mkdtemp())
+tb.record(w_e.agents[0].aid, 1, "trade", "与 PLAYER 做了一笔买卖", min_gap=0)
+tb.record(w_e.agents[0].aid, 40, "duel", "与 PLAYER 切磋，落败", min_gap=0)
+w_e.engine_bridge = tb
+gen_e = gs.GoalGenerator(pe, world=w_e)
+created_e = gen_e.check(w_e)
+ok("记忆涌现 故人重逢 目标", any(g.gtype == "npc_memory_echo" for g in created_e))
+g_e = [g for g in gen_e.active if g.gtype == "npc_memory_echo"]
+if g_e:
+    _npc = w_e.find_agent(g_e[0].context.get("npc_aid"))
+    pe.fx, pe.fy = float(_npc.pos.x), float(_npc.pos.y)   # 走到它身边
+    _st = gen_e._settle(w_e, g_e[0])
+    ok("重逢判据：走近即完成", _st is not None and _st[0].value == "completed")
 
 # ---- 汇总 ----
 fails = [n for n, c in PASS if not c]
