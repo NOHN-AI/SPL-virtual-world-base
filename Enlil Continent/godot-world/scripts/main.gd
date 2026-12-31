@@ -131,6 +131,7 @@ const CHAR_ROLE := {
 ## 仿真侧职阶 → 外观分组。分组名沿用 Python 侧 VOCATION_SKIN 的 skin key，
 ## 这样两侧口径一致，改职阶表时两边一起改。
 ## 未收录的职阶走通用 CHAR_L1（哈希分配性别），不硬套职业模型。
+## 其中 guard / scholar / elder / villager 四组没有 glb，走 AF.make_npc 手搓网格。
 const VOCATION_GROUP := {
 	"剑士": "warrior", "弓手": "warrior", "猎户": "warrior", "守林人": "warrior", "探界者": "warrior",
 	"骑士": "warrior", "教堂杂役": "warrior", "教区祭司": "warrior",
@@ -143,6 +144,16 @@ const VOCATION_GROUP := {
 	"教授": "mage", "宫廷学士": "mage", "书记官": "mage", "贤者": "mage", "圣者": "mage",
 	"魔法帝": "mage", "解构者": "mage",
 	"吟游诗人": "noble",
+	# 手搓全身原型（AF.make_npc）承接此前未收录、原本掉进通用 LOD 的职阶。
+	"枪兵": "guard", "刺客": "guard", "巡夜人": "guard", "游侠队长": "guard",
+	"城卫长": "guard", "圣殿骑士": "guard", "剑术大师": "guard", "剑尊": "guard",
+	"剑帝": "guard", "勇者": "guard",
+	"抄写员": "scholar", "战地医官": "scholar", "营造师": "scholar", "毒药师": "scholar",
+	"教区主教": "elder", "大主教": "elder", "慈悲者": "elder", "光辉": "elder",
+	"牧人": "villager", "厨师": "villager", "裁缝": "villager", "木匠": "villager",
+	"车夫": "villager", "码头工": "villager", "向导": "villager", "药圃工": "villager",
+	"织匠": "villager", "陶工": "villager", "驯兽师": "villager", "拾荒者": "villager",
+	"行会商人": "merchant",
 }
 ## 调色只做很轻的偏移：整张 albedo 一起乘，皮肤也会跟着变，所以幅度必须小。
 ## 真正的换装/换发要等 B 路线的模块化体型，这里不假装能做到。
@@ -180,8 +191,10 @@ var _tp_set := false
 
 var _agents := {}
 var _agent_root: Node3D
+var _hand_npc_meshes := {}       # role → ArrayMesh 缓存（同类 NPC 共用一张网格）
 var _npc_tris := 0
 var _npc_cap := 0
+var _annex_force := -1      # --annex=<0-3> 强制户型附件做验收/对比；-1 走坐标 hash（正式口径）
 var _perf_on := false
 var _perf_t := 0.0
 ## P2 渲染：倒角描边材质 + 可调参数（用来把变量真正跑出来对比）
@@ -320,6 +333,9 @@ func _parse_args() -> void:
 				_tp_set = true
 		elif arg.begins_with("--npcs="):
 			_npc_cap = int(arg.substr(7))
+		elif arg.begins_with("--annex="):
+			# 强制户型附件（调试用）：1=边棚 2=台阶花箱 3=木柴堆。默认 -1 走 hash。
+			_annex_force = int(arg.substr(8))
 		elif arg.begins_with("--assets="):
 			_assets_on = arg.substr(9) != "0"
 		elif arg.begins_with("--props="):
@@ -464,6 +480,7 @@ func _sync_buildings(force := false) -> void:
 
 	var tri := 0
 	var glb_hits := 0
+	var annexes := 0
 	var cells := 0
 	var built := 0
 	var worst_seat := 0.0
@@ -489,18 +506,34 @@ func _sync_buildings(force := false) -> void:
 		# 上一版这里用 FOOT/2，而 `AF.make()` 铺出去的裙板是 FOOT×1.15 ——
 		# 于是地基外圈那 0.075×FOOT 从没被量过，坡上仍会露缝；占用矩形也小了一圈，
 		# 变成"看得见的地基、撞不到的边界"。三处必须同一个口径，来源只有 SKIRT_INFLATE。
-		var f := _skirt_half(kind)
+		# glb 与程序化的占地是**两套口径**：glb 实测 4 m 见方，FOOT 表是给程序化兜底填的，
+		# library 差到 62%。台基、采样、占用三者共用这一个半宽，所以只在这里选表。
+		var glb := "res://assets/buildings/%s.glb" % kind
+		var has_glb := ResourceLoader.exists(glb)
+		var f := (AF.foot_imported(kind) if has_glb else AF.foot_for(kind)) \
+			* float(AF.SKIRT_INFLATE) * 0.5
 		var hmax := -INF
 		var hmin := INF
-		for sx in [-1.0, 0.0, 1.0]:
-			for sz in [-1.0, 0.0, 1.0]:
-				# 数组字面量迭代出来是 Variant，:= 推不出类型，这里必须显式标 float
+		# 5×5 二十五格高度全部留下：台基要按格分别填，不能只留 hmax/hmin。
+		# 上一版只留两个极值，台基四面都撑到最低角 —— 高侧也长出一堵墙，
+		# 实测 `logs/p34_base_eave.png` 里 4.6 m 的体积一点没减少。
+		# 3×3 改 5×5 是第二步：3 格的台阶跨度 1.5 m，街面读作"墙塌了一块"（`p35_tiled_eave.png`）。
+		var gn := BASE_GRID
+		var hts := PackedFloat32Array()
+		hts.resize(gn * gn)
+		var qi := 0
+		for iz in gn:
+			for ix in gn:
+				var sx := -1.0 + 2.0 * float(ix) / float(gn - 1)
+				var sz := -1.0 + 2.0 * float(iz) / float(gn - 1)
 				var lx: float = float(sx) * f.x
 				var lz: float = float(sz) * f.y
 				# Godot 绕 Y 轴：x' = x·cos + z·sin，z' = -x·sin + z·cos
 				var gx_w: float = pos.x + lx * cs + lz * sn
 				var gz_w: float = pos.z - lx * sn + lz * cs
 				var hh := float(terrain.ground_y(Vector2(gx_w, gz_w)))
+				hts[qi] = hh
+				qi += 1
 				hmax = maxf(hmax, hh)
 				hmin = minf(hmin, hh)
 		var spread := hmax - hmin
@@ -509,24 +542,69 @@ func _sync_buildings(force := false) -> void:
 			print("[seat] %s @ (%.0f,%.0f) yaw=%.0f 占地高差 %.1f m 面=%s" % [
 				kind, pos.x, pos.z, yaw, spread, String(terrain.surface(Vector2(pos.x, pos.z)))])
 
-		# 楼立在占地最高点上，低侧由同一占地尺寸的基座补到地面以下。
+		# 楼体下沉：把高差的一部分吃掉，让台基矮下来。
+		# 4 m 高差的房子原本要 4.6 m 台基，从坡下看就是一堵墙（`logs/p36_tiled_eave.png`，
+		# 五版几何微调都只是"把墙切得更细"）。根因是高差本身，不是几何形状。
+		# 下沉不改占用与选址口径（两者都只按 XZ 算），只把楼按下 30% 高差、最多 1.2 m；
+		# 代价是上坡侧墙脚埋进地形、一楼窗台矮一截 —— 真实的坡地建筑本来就是这么盖的。
+		var sink := minf(spread * SINK_RATIO, SINK_MAX)
+		var skirt := spread + 0.6 - sink
 		# 0.6 m 是入土余量：裙板底边必须确实在地面之下，否则等于悬空换了个地方。
-		var skirt := spread + 0.6
+		var seat_y := hmax - sink
 		var node := MeshInstance3D.new()
 		node.name = "%s_%d_%d" % [kind, int(gx), int(gy)]
-		node.position = Vector3(pos.x, hmax, pos.z)
+		node.position = Vector3(pos.x, seat_y, pos.z)
 		node.rotation_degrees.y = yaw
 		_bld_root.add_child(node)
-		var glb := "res://assets/buildings/%s.glb" % kind
-		if ResourceLoader.exists(glb):
-			var scene := load(glb) as PackedScene
+		var glb_path := glb
+		if has_glb:
+			var scene := load(glb_path) as PackedScene
 			var inst: Node = scene.instantiate() if scene != null else null
 			if inst is Node3D:
 				node.add_child(inst)
 				# 全项目统一 3D 卡通：**保留烘焙贴图**，只把渲染模式切成 toon。
 				# 依据：玩家走 gold（手绘贴图）路线，建筑不能反过来退成纯色。
 				TOON.apply_tree(inst, _toon_outline, _toon_mode, _want_outline)
-				_seat_imported_building(node, inst, f, skirt)
+				# 尺寸微调三档（-6% / 原样 / +6%）：同型楼也拉开一点大小差。
+				# 6% 在 SKIRT_INFLATE 的余量里，FOOT_GLB 口径不用跟着动。
+				var sc_i := _salt(int(gx) * 71 + int(gy) * 13) % 3
+				var sc_tab := [0.94, 1.0, 1.06]
+				var sc_v: float = float(sc_tab[sc_i])
+				if absf(sc_v - 1.0) > 0.001:
+					(inst as Node3D).scale = Vector3.ONE * sc_v
+				_seat_imported_building(node, inst, f, skirt, hts, seat_y)
+				# 户型附件（P34）：4 选 1（无 / 边棚 / 台阶花箱 / 木柴堆）。
+				# 和朝向、尺寸用**不同的盐**，避免"转得最多的楼恰好附件也最多"这类耦合。
+				# 附件不写占用 —— 与道具同口径，写占用会把可行走格切碎。
+				var annex_i := _annex_force if _annex_force >= 0 else _salt(int(gx) * 53 + int(gy) * 17) % 4
+				if annex_i > 0:
+					var kinds := ["", "shed", "steps", "firewood"]
+					var ak: String = kinds[annex_i]
+					var am := AF.make_annex(ak, _toon_mode)
+					if am != null:
+						var an := MeshInstance3D.new()
+						an.name = "annex_" + ak
+						an.mesh = am
+						var fh2 := AF.foot_imported(kind)
+						var off := Vector3.ZERO
+						match ak:
+							"shed":
+								off = Vector3(fh2.x * 0.5 + 1.05, 0.02, -fh2.y * 0.3)
+							"steps":
+								off = Vector3(0.0, 0.02, fh2.y * 0.5 + 0.42)
+							"firewood":
+								off = Vector3(-fh2.x * 0.5 + 0.75, 0.02, fh2.y * 0.42)
+						# 附件 y 贴地形。附件中心偏移常超出台基（棚到 3.07 m，台基半宽只有
+						# 2.32 m），挂死在台基顶的话，附件落在下坡侧就会悬空。
+						# 取附件中心的地形高度与台基顶谁低用谁：上坡侧地形高 → 附件保持
+						# 台基顶（埋进土里读作贴坡）；下坡侧低 → 落到坡面（独立小棚贴墙）。
+						var ax_w: float = node.position.x + off.x * cs + off.z * sn
+						var az_w: float = node.position.z - off.x * sn + off.z * cs
+						var gy_a := float(terrain.ground_y(Vector2(ax_w, az_w)))
+						off.y = minf(0.02, gy_a - node.position.y + 0.02)
+						an.position = off
+						node.add_child(an)
+						annexes += 1
 				glb_hits += 1
 			elif inst != null:
 				inst.free()
@@ -544,7 +622,7 @@ func _sync_buildings(force := false) -> void:
 		built += 1
 
 	_asset_stats = {
-		"buildings": built, "bld_src": src, "glb_hits": glb_hits,
+		"buildings": built, "bld_src": src, "glb_hits": glb_hits, "annexes": annexes,
 		"props_placed": 0, "props_tried": 0, "asset_tris": tri, "bld_tris": tri,
 		"blocked_cells": cells, "occ_cells": int(terrain.occ_cells),
 		"seat_spread_max": snappedf(worst_seat, 0.01),
@@ -565,7 +643,8 @@ func _sync_buildings(force := false) -> void:
 
 ## Imported models can have a centered pivot and a flat base. Align their
 ## actual underside, then fill the gap to the sampled low point of the lot.
-func _seat_imported_building(node: MeshInstance3D, model: Node3D, half: Vector2, skirt: float) -> void:
+func _seat_imported_building(node: MeshInstance3D, model: Node3D, half: Vector2, skirt: float,
+		hts := PackedFloat32Array(), base_y := 0.0) -> void:
 	var meshes := model.find_children("*", "MeshInstance3D", true, false)
 	if model is MeshInstance3D:
 		meshes.push_front(model)
@@ -578,11 +657,51 @@ func _seat_imported_building(node: MeshInstance3D, model: Node3D, half: Vector2,
 			floor_y = minf(floor_y, bounds.position.y)
 	if is_finite(floor_y):
 		model.position.y -= floor_y
-	var base := AF.Parts.new()
-	base.scale = TW.PALETTE_SCALE
-	base.box(Vector3(half.x * 2.0, skirt + 0.02, half.y * 2.0),
-		Vector3(0.0, (0.02 - skirt) * 0.5, 0.0), AF.STONE_DARK)
-	node.mesh = base.to_mesh(_toon_mode)
+	if hts.size() == BASE_GRID * BASE_GRID:
+		_build_base_tiled(node, half, hts, base_y)
+	else:
+		# 没有 25 格高度时退回逐级内收台基（程序化兜底路径走不到这里，但保住接口）。
+		var base := AF.Parts.new()
+		base.scale = TW.PALETTE_SCALE
+		AF.add_base(base, Vector2(half.x * 2.0, half.y * 2.0), skirt)
+		node.mesh = base.to_mesh(_toon_mode)
+
+
+## 25 格分级台基（5×5）：**每格按自己的地形高度填**，高侧几乎不露，低侧才起挡土墙。
+##
+## 这是"贴合坡面"的关键。旧实现（单块 box，或四面等高的分层版）都把台基撑到
+## 最低角的高度 —— 一栋 4 m 高差的房子四面都是 4.6 m 的墙，俯视还多出一整圈灰台，
+## 地图因此读作"灰台子上摆模型"（`logs/p33_buildings_top.png` / `p34_base_eave.png`）。
+##
+## 分格后每格只填自己那一格的落差：上坡格 fill 只剩 0.6 m 入土余量，读作贴地；
+## 下坡格才是完整挡土墙。相邻格高差处自然露出竖直面，那正是台地的层理。
+## 占用矩形不受影响（仍按 `SKIRT_INFLATE` 全宽标），所以"看得到、撞不到"没有新开口。
+const BASE_GRID := 5
+const BASE_MIN_FILL := 0.6      # 入土余量：任何一格都不能悬空
+## 楼体下沉：吃掉高差的这个比例，且不超过 SINK_MAX 米。
+## 系数是保守取的 —— 再大就会把一楼窗台整排埋掉，房子读作"半地下室"。
+const SINK_RATIO := 0.30
+const SINK_MAX := 1.2
+
+func _build_base_tiled(node: MeshInstance3D, half: Vector2, hts: PackedFloat32Array, base_y: float) -> void:
+	var p := AF.Parts.new()
+	p.scale = TW.PALETTE_SCALE
+	var n := BASE_GRID
+	var cw := half.x * 2.0 / float(n)
+	var cd := half.y * 2.0 / float(n)
+	for iz in n:
+		for ix in n:
+			var h: float = hts[iz * n + ix]
+			var fill: float = maxf(base_y - h + BASE_MIN_FILL, BASE_MIN_FILL * 0.5)
+			var cx := -half.x + cw * (float(ix) + 0.5)
+			var cz := -half.y + cd * (float(iz) + 0.5)
+			# 土石渐变：填得多的低侧是石砌挡土墙，填得少的高侧是土坡。
+			# 旧版整块用 STONE_DARK（灰），和薄荷绿地形对比最强，是"灰台子"观感的主因之一。
+			var col := AF.DIRT.lerp(AF.STONE_DARK, clampf(fill / 3.0, 0.0, 1.0))
+			# +0.02 让相邻格轻微咬合，避免共面闪烁
+			p.box(Vector3(cw + 0.02, fill, cd + 0.02),
+				Vector3(cx, 0.02 - fill * 0.5, cz), col)
+	node.mesh = p.to_mesh(_toon_mode)
 
 
 func _foot(kind: String) -> Vector2:
@@ -1184,16 +1303,35 @@ func _salt(i: int) -> int:
 	return absi(h)
 
 
+func _hand_npc_mesh(role: String) -> Mesh:
+	if not _hand_npc_meshes.has(role):
+		var mesh: ArrayMesh = AF.make_npc(role, _toon_mode)
+		if mesh != null and _want_outline and _toon_outline != null:
+			var base := mesh.surface_get_material(0)
+			if base is StandardMaterial3D:
+				var mat: StandardMaterial3D = base.duplicate()
+				mat.next_pass = _toon_outline
+				mesh.surface_set_material(0, mat)
+		_hand_npc_meshes[role] = mesh
+	return _hand_npc_meshes[role]
+
+
 func _make_agent(id: int, vocation: String = ""):
 	var h = CHAR.new()
 	var s := _salt(id)
-	# 优先用职业专属模型（图生 3D 烘贴版）；没有匹配职业才退回通用男女 LOD。
-	# 专属模型没有骨骼，所以 play("idle") 不会生效（character.gd 里 anim_names 为空
-	# 时 play() 直接 return），表现是静态立牌 —— NPC 本来也只播 idle，可接受。
+	# 优先用职业专属模型（图生 3D 烘贴版）；没有匹配职业再用手搓全身原型，
+	# 最后才退回通用男女 LOD。专属/手搓模型没有骨骼，play("idle") 不生效
+	# （character.gd 里 anim_names 为空时 play() 直接 return），表现是静态立牌 ——
+	# NPC 本来也只播 idle，可接受。
 	var group: String = VOCATION_GROUP.get(vocation, "")
-	if group != "" and CHAR_ROLE.has(group):
+	var glb_role := group != "" and CHAR_ROLE.has(group)
+	var hand_role := group != "" and AF.HAND_NPC_ROLES.has(group)
+	if glb_role:
 		h.scene = CHAR_ROLE[group]
 		h.want_state = ""          # 无动画可用，显式不请求
+	elif hand_role:
+		h.hand_mesh = _hand_npc_mesh(group)
+		h.want_state = ""
 	else:
 		h.scene = CHAR_L1[s % CHAR_L1.size()]
 		h.want_state = "idle"
@@ -1203,16 +1341,19 @@ func _make_agent(id: int, vocation: String = ""):
 	h.want_outline = _want_outline
 	h.rotation.y = TAU * float(s % 1000) / 1000.0
 	h.name = "NPC%d" % id
-	# 手搓的标志性配件（帽子/围裙/拐杖/护甲…），补足 8 个原型的辨识度。
-	# 走 7 这个互质步长单独取位，避免和 scene/tint 的取模同周期导致
-	# "同样的角色永远配同样的性别和色调"。
-	var role: String = AF.NPC_ROLES[int(s / 7) % AF.NPC_ROLES.size()]
-	var acc: ArrayMesh = AF.npc_accessory(role)
-	if acc != null:
-		var mi := MeshInstance3D.new()
-		mi.name = "Acc_%s" % role
-		mi.mesh = acc
-		h.add_child(mi)
+	# 职业专属/手搓模型已带对应造型，不再叠随机配件。
+	# 只有通用男女 LOD 需要手搓配件补足 8 类原型的辨识度。
+	var role := group
+	if not glb_role and not hand_role:
+		# 走 7 这个互质步长单独取位，避免和 scene/tint 的取模同周期导致
+		# "同样的角色永远配同样的性别和色调"。
+		role = AF.NPC_ROLES[int(s / 7) % AF.NPC_ROLES.size()]
+		var acc: ArrayMesh = AF.npc_accessory(role)
+		if acc != null:
+			var mi := MeshInstance3D.new()
+			mi.name = "Acc_%s" % role
+			mi.mesh = acc
+			h.add_child(mi)
 	h.set_meta("role", role)
 	h.set_meta("vocation", vocation)
 	return h

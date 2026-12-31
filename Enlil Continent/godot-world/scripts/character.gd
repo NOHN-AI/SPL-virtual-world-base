@@ -1,9 +1,10 @@
 extends Node3D
-## 角色实例控制器：自己实例化一个 glb，负责
+## 角色实例控制器：自己实例化一个 glb（或手搓网格），负责
 ##   · 找 AnimationPlayer，把 Hyper3D 的 human_0000xx 动作名映射成 idle/walk/run/happy
 ##   · 脚底贴地（glb 原点在身体中心，不在脚底）
 ##   · 每实例调色（albedo_mix）
 ## 用法：`var h := CHAR.new(); h.scene = ...; h.tint = ...; add_child(h)`
+## 手搓静态模型走 `hand_mesh`：材质/描边由 main 在建网格时配好，这里只负责实例化与贴地。
 ## NPC 只播 idle —— 仿真里 NPC 的位置是年级变化的，让他们走来走去是假动作。
 
 const ANIM_TOKENS := {
@@ -16,6 +17,8 @@ const ANIM_TOKENS := {
 const TOON := preload("res://scripts/toon.gd")
 
 var scene: PackedScene
+## 程序化手搓网格（AF.make_npc）。非空时优先于 scene，且不播动画。
+var hand_mesh: Mesh = null
 var tint := Color(1.0, 1.0, 1.0)
 var want_state := "idle"
 ## P2 渲染开关，由 main.gd 在 add_child 之前写入
@@ -33,6 +36,15 @@ var toon_surfaces := 0
 
 
 func _ready() -> void:
+	if hand_mesh != null:
+		var mi := MeshInstance3D.new()
+		mi.name = "HandMesh"
+		mi.mesh = hand_mesh
+		instance = mi
+		add_child(mi)
+		_fit_ground(mi)
+		toon_surfaces = 1
+		return
 	if scene == null:
 		return
 	instance = scene.instantiate()

@@ -59,6 +59,30 @@ const STYLE_SCENERY := {
 	"archway":    {"h_px": 44, "top": [146, 142, 136], "wall": [192, 188, 180]},
 }
 
+## glb 建筑**实测**占地（含 glTF 节点上的缩放）。与上面的 `FOOT` 分开，原因：
+##
+## `FOOT` 是给**程序化兜底**填的，程序化 builder 按它建模，自洽；
+## 但 `assets/buildings/*.glb` 换上来之后，实测尺寸和它对不上，最离谱的是 library ——
+## glb 实际 3.94 × 5.00，而 FOOT 写 6.4 × 5.0（宽 62%）。
+## 台基按 FOOT×1.15 铺，就是用 7.4 m 的台托 3.9 m 的楼，俯视必然是一片灰台
+## （`logs/p33_buildings_top.png`）。占用、找位半径也跟着虚胖，村落被撑稀。
+##
+## 数据来源：解析 glb 的 POSITION accessor 极值 × node.scale，逐个量出来的：
+##   house 4.04×4.00 高3.07 / market 4.43×3.80 高3.38 / library 3.94×5.00 高4.55
+##   workshop 4.11×4.20 高3.16 / garden 4.56×4.60 高3.41
+## 换新 glb 时必须重量 —— 这份表和模型不同步，就会重演同一种虚胖。
+const FOOT_GLB := {
+	"house": Vector2(4.04, 4.00),
+	"market": Vector2(4.43, 3.80),
+	"library": Vector2(3.94, 5.00),
+	"workshop": Vector2(4.11, 4.20),
+	"garden": Vector2(4.56, 4.60),
+}
+
+static func foot_imported(kind: String) -> Vector2:
+	return FOOT_GLB.get(kind, foot_for(kind))
+
+
 ## 建筑占地（米）。**这张表是唯一来源**：`_house/_market/...` 里的 w/d 从这里读，
 ## `main.gd` 的占用矩形和地形拟合裙板也从这里读（AF.foot_for）。
 ## 之前 main.gd 自己有一份同名 FOOT，两边数值靠人肉对齐 —— 和 `ground.gdshader`
@@ -177,14 +201,14 @@ class Parts extends RefCounted:
 		m.size = size
 		add(m, Transform3D(Basis.from_euler(rot), pos), col)
 
-	func cyl(r: float, h: float, pos: Vector3, col: Color, radial := 6) -> void:
+	func cyl(r: float, h: float, pos: Vector3, col: Color, radial := 6, rot := Vector3.ZERO) -> void:
 		var m := CylinderMesh.new()
 		m.top_radius = r
 		m.bottom_radius = r
 		m.height = h
 		m.radial_segments = radial
 		m.rings = 1
-		add(m, Transform3D(Basis.IDENTITY, pos), col)
+		add(m, Transform3D(Basis.from_euler(rot), pos), col)
 
 	## 上下不同半径的台体。风车塔、瞭望塔必须是这个，用等高圆柱堆出来读成水管。
 	func taper(r_bot: float, r_top: float, h: float, pos: Vector3, col: Color, radial := 10) -> void:
@@ -324,6 +348,134 @@ static func npc_accessory(role: String) -> ArrayMesh:
 	if p.verts.is_empty():
 		return null
 	return p.to_mesh(1)
+
+
+# ---------------------------------------------------------------- 手搓 NPC 全身模型
+## 手搓的 4 个原型（elder / guard / scholar / villager）。
+## 图生 3D 只产出了 smith / merchant / farmer / boy 四个职业模型；剩余原型原来只有
+## 挂在通用 LOD 上的小配件。这里直接拿 Parts 原语搭全身：不依赖外部 glb/贴图，
+## 面数在几百级，和建筑/道具共用同一套 toon 材质。
+## 坐标口径与 npc_accessory 一致：脚底 y=0、正面朝 +Z、身高约 1.7~1.9 m。
+const HAND_NPC_ROLES := ["elder", "guard", "scholar", "villager"]
+const SKIN_TONE := Color(0.90, 0.72, 0.58)
+const HAIR_BROWN := Color(0.38, 0.27, 0.18)
+const ROBE_GREY := Color(0.48, 0.50, 0.58)
+const ROBE_BLUE := Color(0.28, 0.36, 0.60)
+const VEST_GREEN := Color(0.34, 0.48, 0.32)
+const STRAW := Color(0.74, 0.60, 0.34)
+const GOLD := Color(0.82, 0.66, 0.30)
+
+static func _npc_legs(p: Parts, pants: Color, boots: Color) -> void:
+	p.box(Vector3(0.165, 0.62, 0.175), Vector3(-0.105, 0.37, 0.0), pants)
+	p.box(Vector3(0.165, 0.62, 0.175), Vector3(0.105, 0.37, 0.0), pants)
+	p.box(Vector3(0.18, 0.16, 0.27), Vector3(-0.105, 0.08, 0.035), boots)
+	p.box(Vector3(0.18, 0.16, 0.27), Vector3(0.105, 0.08, 0.035), boots)
+
+static func _npc_arms(p: Parts, sleeve: Color, hand: Color = SKIN_TONE) -> void:
+	var rot_r := Vector3(0.0, 0.0, deg_to_rad(7.0))
+	var rot_l := Vector3(0.0, 0.0, deg_to_rad(-7.0))
+	p.cyl(0.062, 0.56, Vector3(-0.275, 0.975, 0.0), sleeve, 6, rot_l)
+	p.cyl(0.062, 0.56, Vector3(0.275, 0.975, 0.0), sleeve, 6, rot_r)
+	p.blob(0.060, 0.075, 0.060, Vector3(-0.31, 0.69, 0.01), hand, 6, 3)
+	p.blob(0.060, 0.075, 0.060, Vector3(0.31, 0.69, 0.01), hand, 6, 3)
+
+static func _npc_head(p: Parts, eye_y: float = 1.52) -> void:
+	p.cyl(0.060, 0.12, Vector3(0, 1.31, 0), SKIN_TONE, 6)
+	p.blob(0.145, 0.16, 0.145, Vector3(0, 1.50, 0), SKIN_TONE, 8, 5)
+	p.blob(0.018, 0.024, 0.012, Vector3(-0.055, eye_y, 0.135), CLOTH_DARK, 6, 3)
+	p.blob(0.018, 0.024, 0.012, Vector3(0.055, eye_y, 0.135), CLOTH_DARK, 6, 3)
+
+static func _npc_elder(p: Parts) -> void:
+	# 长者：灰袍白须 + 木杖，脚底只露鞋尖
+	p.box(Vector3(0.17, 0.12, 0.25), Vector3(-0.105, 0.06, 0.04), LEATHER)
+	p.box(Vector3(0.17, 0.12, 0.25), Vector3(0.105, 0.06, 0.04), LEATHER)
+	p.taper(0.31, 0.225, 0.90, Vector3(0, 0.51, 0), ROBE_GREY, 10)
+	p.cyl(0.315, 0.05, Vector3(0, 0.085, 0), CLOTH_CREAM, 10)
+	p.taper(0.225, 0.235, 0.40, Vector3(0, 1.07, 0), ROBE_GREY, 8)
+	p.cyl(0.245, 0.075, Vector3(0, 0.95, 0), GOLD.darkened(0.35), 8)
+	p.box(Vector3(0.46, 0.10, 0.28), Vector3(0, 1.255, -0.02), Color(0.36, 0.38, 0.46))
+	_npc_arms(p, ROBE_GREY)
+	_npc_head(p)
+	p.blob(0.15, 0.085, 0.15, Vector3(0, 1.615, -0.015), HAIR_WHITE, 8, 4)
+	p.blob(0.10, 0.115, 0.055, Vector3(0, 1.405, 0.13), HAIR_WHITE, 7, 4)
+	p.box(Vector3(0.14, 0.032, 0.045), Vector3(0, 1.465, 0.132), HAIR_WHITE)
+	p.cyl(0.025, 1.58, Vector3(0.34, 0.79, 0.06), BARK, 6)
+	p.blob(0.055, 0.06, 0.055, Vector3(0.34, 1.60, 0.06), GOLD, 7, 4)
+
+static func _npc_guard(p: Parts) -> void:
+	# 卫兵：胸甲红罩袍 + 红缨盔 + 圆盾长矛
+	_npc_legs(p, CLOTH_DARK, LEATHER)
+	p.box(Vector3(0.15, 0.30, 0.05), Vector3(-0.105, 0.42, 0.095), METAL)
+	p.box(Vector3(0.15, 0.30, 0.05), Vector3(0.105, 0.42, 0.095), METAL)
+	p.taper(0.215, 0.24, 0.62, Vector3(0, 0.97, 0), METAL, 10)
+	p.box(Vector3(0.18, 0.46, 0.035), Vector3(0, 0.98, 0.235), CLOTH_RED)
+	p.box(Vector3(0.20, 0.22, 0.035), Vector3(0, 0.70, 0.215), CLOTH_RED)
+	p.cyl(0.25, 0.075, Vector3(0, 0.90, 0), LEATHER, 10)
+	p.box(Vector3(0.11, 0.09, 0.04), Vector3(0, 0.90, 0.245), GOLD)
+	p.blob(0.135, 0.09, 0.14, Vector3(-0.29, 1.23, 0), METAL, 8, 4)
+	p.blob(0.135, 0.09, 0.14, Vector3(0.29, 1.23, 0), METAL, 8, 4)
+	_npc_arms(p, Color(0.44, 0.46, 0.50))
+	p.cyl(0.068, 0.16, Vector3(-0.30, 0.78, 0), METAL, 6, Vector3(0.0, 0.0, deg_to_rad(-7.0)))
+	p.cyl(0.068, 0.16, Vector3(0.30, 0.78, 0), METAL, 6, Vector3(0.0, 0.0, deg_to_rad(7.0)))
+	_npc_head(p, 1.49)
+	p.blob(0.16, 0.10, 0.16, Vector3(0, 1.625, 0), METAL, 10, 5)
+	p.cyl(0.19, 0.035, Vector3(0, 1.555, 0.005), METAL, 12)
+	p.box(Vector3(0.04, 0.12, 0.035), Vector3(0, 1.47, 0.15), METAL)
+	p.box(Vector3(0.055, 0.15, 0.28), Vector3(0, 1.73, -0.02), CLOTH_RED)
+	p.cyl(0.26, 0.035, Vector3(-0.36, 0.95, 0.17), METAL, 10, Vector3(PI * 0.5, 0.0, 0.0))
+	p.cyl(0.22, 0.055, Vector3(-0.36, 0.95, 0.185), CLOTH_RED, 10, Vector3(PI * 0.5, 0.0, 0.0))
+	p.blob(0.065, 0.065, 0.04, Vector3(-0.36, 0.95, 0.225), GOLD, 7, 3)
+	p.cyl(0.018, 1.78, Vector3(0.36, 0.89, 0.05), TIMBER, 6)
+	p.taper(0.052, 0.006, 0.20, Vector3(0.36, 1.88, 0.05), METAL, 6)
+
+static func _npc_scholar(p: Parts) -> void:
+	# 学者：蓝袍 + 方巾帽 + 夹书
+	p.box(Vector3(0.17, 0.12, 0.25), Vector3(-0.105, 0.06, 0.04), CLOTH_DARK)
+	p.box(Vector3(0.17, 0.12, 0.25), Vector3(0.105, 0.06, 0.04), CLOTH_DARK)
+	p.taper(0.30, 0.22, 0.92, Vector3(0, 0.52, 0), ROBE_BLUE, 10)
+	p.cyl(0.305, 0.045, Vector3(0, 0.085, 0), CLOTH_CREAM, 10)
+	p.taper(0.22, 0.235, 0.40, Vector3(0, 1.07, 0), ROBE_BLUE, 8)
+	p.cyl(0.24, 0.07, Vector3(0, 0.94, 0), CLOTH_DARK, 8)
+	p.box(Vector3(0.16, 0.32, 0.03), Vector3(0, 1.10, 0.25), CLOTH_CREAM)
+	_npc_arms(p, ROBE_BLUE)
+	p.cyl(0.07, 0.09, Vector3(-0.305, 0.73, 0), CLOTH_CREAM, 6, Vector3(0.0, 0.0, deg_to_rad(-7.0)))
+	p.cyl(0.07, 0.09, Vector3(0.305, 0.73, 0), CLOTH_CREAM, 6, Vector3(0.0, 0.0, deg_to_rad(7.0)))
+	_npc_head(p)
+	p.blob(0.152, 0.10, 0.15, Vector3(0, 1.59, -0.02), HAIR_BROWN, 8, 4)
+	p.cyl(0.15, 0.11, Vector3(0, 1.66, 0), CLOTH_DARK, 10)
+	p.box(Vector3(0.38, 0.035, 0.38), Vector3(0, 1.715, 0), CLOTH_DARK)
+	p.cyl(0.012, 0.16, Vector3(0.19, 1.63, 0.0), GOLD, 5)
+	p.blob(0.025, 0.035, 0.025, Vector3(0.19, 1.55, 0.0), GOLD, 6, 3)
+	p.box(Vector3(0.22, 0.29, 0.065), Vector3(-0.29, 0.88, 0.12), Color(0.42, 0.22, 0.20))
+	p.box(Vector3(0.17, 0.24, 0.02), Vector3(-0.29, 0.88, 0.155), PAPER)
+
+static func _npc_villager(p: Parts) -> void:
+	# 村民：绿马甲 + 草帽 + 斜挎包
+	_npc_legs(p, Color(0.38, 0.32, 0.24), LEATHER)
+	p.taper(0.215, 0.235, 0.62, Vector3(0, 0.97, 0), VEST_GREEN, 8)
+	p.cyl(0.245, 0.065, Vector3(0, 0.90, 0), LEATHER, 8)
+	p.box(Vector3(0.14, 0.14, 0.03), Vector3(0, 1.16, 0.23), CLOTH_CREAM)
+	_npc_arms(p, CLOTH_CREAM)
+	p.box(Vector3(0.04, 0.62, 0.03), Vector3(0.0, 1.02, 0.245), LEATHER, Vector3(0.0, 0.0, deg_to_rad(-28.0)))
+	p.blob(0.12, 0.14, 0.075, Vector3(-0.30, 0.84, 0.04), LEATHER, 7, 4)
+	p.box(Vector3(0.18, 0.05, 0.12), Vector3(-0.30, 0.91, 0.05), DIRT)
+	_npc_head(p)
+	p.blob(0.15, 0.095, 0.15, Vector3(0, 1.57, -0.02), HAIR_BROWN, 8, 4)
+	p.cyl(0.275, 0.035, Vector3(0, 1.655, 0), STRAW, 12)
+	p.taper(0.15, 0.11, 0.14, Vector3(0, 1.74, 0), STRAW, 10)
+	p.cyl(0.155, 0.035, Vector3(0, 1.675, 0), CLOTH_RED, 10)
+
+## 返回手搓原型的全身网格；未知角色返回 null。
+static func make_npc(role: String, toon_mode := 1) -> ArrayMesh:
+	var p := Parts.new()
+	p.scale = _TW.PALETTE_SCALE
+	match role:
+		"elder": _npc_elder(p)
+		"guard": _npc_guard(p)
+		"scholar": _npc_scholar(p)
+		"villager": _npc_villager(p)
+		_: return null
+	return p.to_mesh(toon_mode)
 
 
 ## 外部 CC0 件的颜色按文件名关键词给。这批件在 Python 侧没有对应权威表
@@ -795,6 +947,83 @@ static func _rock(p: Parts) -> void:
 
 # ---------------------------------------------------------------- 入口
 
+## 台基每级最大高度（m）：4 m 高差 → 4 级，1 m 高差 → 1 级。
+const BASE_TIER_STEP := 1.0
+## 顶层 / 底层宽度比 = 1.02 / 1.15。顶层回到 1.02×FOOT，给楼体留一圈台沿；
+## 底层仍是 1.15×FOOT，所以 `main.gd` 的占用矩形与 `_find_spot` 的找位半径都不用改。
+const BASE_TOP_RATIO := 0.887
+
+
+static func base_tiers(skirt: float) -> int:
+	if skirt <= 0.35:
+		return 1
+	return clampi(int(ceil(skirt / BASE_TIER_STEP)), 1, 4)
+
+
+## 台基：从楼基向下**逐级内收**的台地，最多 4 级。
+##
+## 为什么不是一整块 box：P6 为修"悬空"用了单个 box，在 4 m 高差下它就是一根灰白方柱。
+## 实测 `logs/p32_roof_eave.png` 里它挡住半幅画面；`logs/p33_buildings_top.png` 的俯视里，
+## 台基面积是楼体投影的 2–3 倍 —— 地图读作"灰台子上摆模型"。
+## 分层内收把"柱"读成"石砌挡土墙"：每级露出一圈台阶面，明暗分明，外轮廓有层理。
+##
+## `bottom` 是**底层的全宽**（调用方传 `foot_for(kind) * SKIRT_INFLATE`）。
+## 顶层顶面抬到 +0.02 咬进楼体底板，与旧实现同一个口径，避免与建筑自带底板共面。
+static func add_base(p: Parts, bottom: Vector2, skirt: float) -> void:
+	if skirt <= 0.0:
+		return
+	var n := base_tiers(skirt)
+	var h := skirt / float(n)
+	var reps := maxf(1.0, float(n - 1))
+	for i in n:
+		var t := 0.0 if n == 1 else float(i) / reps
+		var wr := lerpf(1.0, BASE_TOP_RATIO, t)
+		# i=0 是最底层，i=n-1 是顶层；顶层顶面 = +0.02，底层底面 = 0.02 - skirt
+		var y := 0.02 - h * (float(i) + 0.5)
+		var col := STONE_DARK.lerp(STONE, t * 0.85)
+		p.box(Vector3(bottom.x * wr, h, bottom.y * wr), Vector3(0.0, y, 0.0), col)
+
+
+## 户型附件（P34）：同一 glb 楼体靠不同附件读作不同户型。
+##
+## 为什么走"附件"而不是"多套模型"：5 个 glb 是整体件，贴图烘死，改不了几何；
+## 现有管线（Parts）做程序化小件是零成本的，而边棚 / 台阶花箱 / 木柴堆这类
+## "贴着房子长出来的东西"对户型的辨识度最高。附件**不写占用** —— 和道具同一个
+## 口径（写占用会把可行走格切碎，NPC 游走建立在连续草地上）。
+static func make_annex(kind: String, toon_mode := 1) -> ArrayMesh:
+	var p := Parts.new()
+	p.scale = _TW.PALETTE_SCALE
+	match kind:
+		"shed":
+			## 边棚：石基 + 木身 + 单坡顶。贴主楼侧墙。
+			p.box(Vector3(2.2, 0.35, 1.9), Vector3(0.0, 0.18, 0.0), STONE)
+			p.box(Vector3(2.2, 1.1, 1.9), Vector3(0.0, 0.9, 0.0), TIMBER)
+			p.box(Vector3(0.7, 0.85, 0.06), Vector3(-0.6, 1.2, 0.94), Color(0.36, 0.25, 0.16))
+			p.box(Vector3(0.7, 0.85, 0.06), Vector3(0.6, 1.2, 0.94), Color(0.36, 0.25, 0.16))
+			# 单坡顶绕 Z 轴倾 11°，出檐盖住木身
+			p.box(Vector3(2.5, 0.1, 2.35), Vector3(0.0, 1.62, 0.08),
+				Color(0.60, 0.33, 0.26), Vector3(0.0, 0.0, deg_to_rad(11.0)))
+		"steps":
+			## 门前两级台阶 + 花箱。
+			p.box(Vector3(1.9, 0.22, 0.75), Vector3(0.0, 0.11, 0.32), STONE)
+			p.box(Vector3(1.5, 0.22, 0.42), Vector3(0.0, 0.33, 0.0), STONE_DARK)
+			p.box(Vector3(0.85, 0.26, 0.34), Vector3(1.0, 0.26, 0.72), TIMBER)
+			p.box(Vector3(0.75, 0.18, 0.28), Vector3(1.0, 0.48, 0.72), LEAF)
+		"firewood":
+			## 木柴堆：两排躺倒圆木，上下错位。绕 Z 转 90° 把圆柱放平。
+			var WOOD := Color(0.50, 0.36, 0.24)
+			var WOOD_D := Color(0.38, 0.27, 0.18)
+			for i in 5:
+				p.cyl(0.16, 0.9, Vector3(-0.44 + 0.22 * float(i), 0.16, 0.0), WOOD, 6,
+					Vector3(0.0, 0.0, PI * 0.5))
+			for i2 in 4:
+				p.cyl(0.16, 0.9, Vector3(-0.33 + 0.22 * float(i2), 0.43, 0.0), WOOD_D, 6,
+					Vector3(0.0, 0.0, PI * 0.5))
+		_:
+			return null
+	return p.to_mesh(toon_mode)
+
+
 static func make(kind: String, sc: float, toon_mode := 1, skirt := 0.0) -> ArrayMesh:
 	var p := Parts.new()
 	p.scale = _TW.PALETTE_SCALE * sc
@@ -830,9 +1059,7 @@ static func make(kind: String, sc: float, toon_mode := 1, skirt := 0.0) -> Array
 		## 读起来像石板广场而不是地基。
 		## 代价（要认）：market 前摊（局部 +Z 到 2.45 m 外）和 library 台阶这一段
 		## 不再被撑住，坡度大时这两处会露缝。它们自身只有 0.18~0.9 m 高，先接受。
-		var ft := foot_for(kind) * SKIRT_INFLATE
-		p.box(Vector3(ft.x, skirt + 0.02, ft.y),
-			Vector3(0.0, (-skirt + 0.02) * 0.5, 0.0), STONE_DARK)
+		add_base(p, foot_for(kind) * SKIRT_INFLATE, skirt)
 	return p.to_mesh(toon_mode)
 
 
